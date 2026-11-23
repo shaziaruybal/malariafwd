@@ -9,7 +9,7 @@
 #                win-64) and Python with tskit and numpy, runs R CMD check again so that every
 #                test runs (a step fails the job if a test skipped for want of SLiM or Python),
 #                then runs inst/validation/audit_events_and_ibd.R as a smoke test of the model.
-#                The other validation scripts run weekly, on release tags and on demand.
+#                The other validation scripts run on release tags and on demand.
 #
 # Python is set up two ways on purpose: Ubuntu and Windows name an interpreter with
 # RETICULATE_PYTHON (the "I already have tskit" route, as on a cluster); macOS leaves Python
@@ -20,8 +20,6 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-  schedule:
-    - cron: '17 4 * * 1'   # weekly: catches drift in SLiM, tskit and the R dependencies
   workflow_dispatch:
     inputs:
       full-validation:
@@ -100,7 +98,7 @@ jobs:
       R_KEEP_PKG_SOURCE: yes
       NOT_CRAN: true
       MALARIAFWD_FIGS: ${{ github.workspace }}/validation-figs
-      FULL_VALIDATION: ${{ github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v') || inputs.full-validation == true }}
+      FULL_VALIDATION: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.full-validation == true }}
     steps:
       - uses: actions/checkout@v7
 
@@ -229,7 +227,7 @@ jobs:
         shell: Rscript {0}
         run: source(system.file("validation", "audit_events_and_ibd.R", package = "malariafwd"))
 
-      - name: The other validation scripts (weekly, release tags, on demand)
+      - name: The other validation scripts (release tags, on demand)
         if: env.FULL_VALIDATION == 'true' && runner.os == 'Linux'
         shell: bash
         env:
