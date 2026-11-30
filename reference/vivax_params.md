@@ -45,13 +45,15 @@ table: `name`, `value` (as SLiM is given it), `default`, `changed`,
 
 The defaults are an illustrative preview, 40 hosts for a year, not a
 calibrated setting: at them the relapse rate is above its calibration
-target even with `NU_HYPNOZOITE_BATCH = 3`. `NU_HYPNOZOITE_BATCH = 3` is
-the value fitted to four calibration targets, ranges taken from
-published *P. vivax* studies, at moderate transmission (`BITING_RATE`
-0.08 with 2 mosquitoes per host and 400 hosts): section 13 of the [model
+target even with `NU_HYPNOZOITE_BATCH = 3`. `NU_HYPNOZOITE_BATCH = 3`
+sits inside all four calibration targets, ranges taken from published
+*P. vivax* studies, at moderate transmission (`BITING_RATE` 0.08 with 2
+mosquitoes per host and 400 hosts), when every relapse is counted;
+leaving out the relapses a genotyping study could not see, the relapse
+fraction falls below its range. Section 13 of the [model
 description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html)
-gives the targets and their sources, and
-`inst/validation/calibrate_nu.R` repeats the fit. Re-fit it when
+gives the targets, their sources and both readings, and
+`inst/validation/calibrate_nu.R` measures them. Re-fit it when
 transmission or scale change, since both move the relapse rate.
 `BITING_RATE`, with `N_MOSQ / N_HOSTS`, sets the transmission intensity
 and is for each study to choose.
@@ -79,6 +81,11 @@ as its default is; numbers are finite, and strings are UTF-8 text
 without control characters. The tables are also in section 10 of the
 [model
 description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html).
+Where a row cites a *sensitivity* number, such as `sensitivity S1`, that
+is one of the sensitivity analysis considerations of section 13 of the
+model description, which gives the evidence behind the advice;
+[`run_grid()`](https://shaziaruybal.github.io/malariafwd/reference/run_grid.md)
+runs the sweep.
 
 Several sizes are capped far above anything realistic, so a cap binds
 only on an absurd value; each parameter's row below gives its own,
@@ -209,7 +216,7 @@ Hosts, mosquitoes and the founding infections.
   Humans; the number is constant. Unit: hosts. Default 40; whole number
   \>= 1. Setting: prevalence and COI are scale-dependent, so a
   transmission rate fitted at one population size does not transfer:
-  calibrate at the size you will publish (roadmap S10).
+  calibrate at the size you will publish (sensitivity S9).
 
 - `N_MOSQ`:
 
@@ -219,7 +226,7 @@ Hosts, mosquitoes and the founding infections.
   the two trade off, but the genetics do not: spreading the same uptakes
   over more mosquitoes lowers co-transmission. Hold it fixed and vary
   BITING_RATE where a result turns on co-transmission, and calibrate at
-  publication scale (roadmap S10).
+  publication scale (sensitivity S9).
 
 - `N_FOUNDER_HOSTS`:
 
@@ -253,7 +260,7 @@ Bites, infection and the mosquito's incubation.
   and resurgence multipliers, passes 1. Setting: the main transmission
   knob, but prevalence and complexity of infection are scale-dependent,
   so a value fitted on a small population does not transfer: calibrate
-  it at the population size you will publish (roadmap S10).
+  it at the population size you will publish (sensitivity S9).
 
 - `P_TRANS_VH`:
 
@@ -285,7 +292,7 @@ Bites, infection and the mosquito's incubation.
   guard that seldom binds. Unit: lineages. Default 20; whole number
   \>= 1. Setting: a runaway guard, not a quantity to vary: at 20 it
   essentially never binds, and set low it becomes what you are
-  measuring. Confirm it never bound in a published run (roadmap S8).
+  measuring. Confirm it never bound in a published run (sensitivity S7).
 
 - `MAX_LINEAGES_PER_MOSQ`:
 
@@ -304,7 +311,7 @@ A clone's duration and its infectiousness to mosquitoes.
   number \>= 1. Source: White et al. (2014). Setting: sets how much
   episodes overlap, and so polyclonality and the outcrossing that
   follows from it: sweep it when a result depends on COI or on
-  relatedness within a host (roadmap S9).
+  relatedness within a host (sensitivity S8).
 
 - `P_PRIMARY`:
 
@@ -318,7 +325,7 @@ A clone's duration and its infectiousness to mosquitoes.
   about 0.9. Unit: probability. Default 1; number in \[0, 1\]. Setting:
   ships at 1, the identity: every infection is transmissible. Sweep a
   high but incomplete carriage of about 0.9 together with
-  GAMETOCYTE_DELAY (roadmap S5).
+  GAMETOCYTE_DELAY (sensitivity S4).
 
 - `GAMETOCYTE_DELAY`:
 
@@ -327,7 +334,7 @@ A clone's duration and its infectiousness to mosquitoes.
   appears. Vivax: about 2 to 3 days. Unit: days. Default 0; whole number
   \>= 0. Setting: ships at 0, the identity: every blood-stage clone is
   transmissible at once. Vivax gametocytes appear early but not
-  instantly, so sweep a short delay of about 3 days (roadmap S5).
+  instantly, so sweep a short delay of about 3 days (sensitivity S4).
 
 ### Mosquito uptake and co-transmission
 
@@ -347,7 +354,7 @@ co-transmit several.
   (Ayele et al. 2023). Setting: a rate before zero-truncation, not the
   mean oocysts a midgut carries: convert with uptake_calibrate() first.
   Vivax feeding counts are overdispersed and far higher than the
-  default, so sweep it with K_OOCYSTS (roadmap S3).
+  default, so sweep it with K_OOCYSTS (sensitivity S3).
 
 - `K_OOCYSTS`:
 
@@ -356,7 +363,7 @@ co-transmit several.
   counts are overdispersed. Default 0; number \>= 0; 0, or at least
   0.001. Setting: leave at 0 for a Poisson count; raise it to match the
   overdispersion of vivax feeding studies, which the default does not
-  have (roadmap S3).
+  have (sensitivity S3).
 
 - `LAMBDA_SPOROZOITES`:
 
@@ -369,7 +376,7 @@ co-transmit several.
   zero-truncation, not the mean genotypes a feeding study reports:
   convert with uptake_calibrate() first. No measurement of genotypes per
   natural bite exists, so sweep it rather than trust a point value
-  (roadmap S1).
+  (sensitivity S1).
 
 ### Hypnozoite reservoir
 
@@ -378,14 +385,15 @@ The liver-stage batches a bite seeds, and their activation and death.
 - `NU_HYPNOZOITE_BATCH`:
 
   Mean of the geometric hypnozoite batch an infectious bite seeds, split
-  over the genotypes it delivers. Fitted to four calibration targets at
-  moderate transmission (section 13 of the model description); re-fit it
-  per setting. Unit: hypnozoites per bite. Default 3; number in \[0,
-  1e6\]; times its boost, at most 1e6 once the trigger falls inside the
-  run. Source: White et al. (2014), section 2. Setting: calibrated to 3
-  against relapse, molFOB, MOI and relapse-fraction targets for one
-  setting, and it drives relapse rate, reservoir size and COI together:
-  re-fit it per setting rather than carrying 3 over (roadmap S2).
+  over the genotypes it delivers. Inside all four calibration targets at
+  moderate transmission when every relapse is counted (section 13 of the
+  model description); re-fit it per setting. Unit: hypnozoites per bite.
+  Default 3; number in \[0, 1e6\]; times its boost, at most 1e6 once the
+  trigger falls inside the run. Source: White et al. (2014), section 2.
+  Setting: set to 3 against relapse, molFOB, MOI and relapse-fraction
+  targets for one setting, and it drives relapse rate, reservoir size
+  and COI together: re-fit it per setting rather than carrying 3 over
+  (sensitivity S2).
 
 - `ALPHA_ACTIVATE`:
 
@@ -394,7 +402,8 @@ The liver-stage batches a bite seeds, and their activation and death.
   average carriage of about 170 days (Mehra et al. 2024b); White et
   al. (2014) estimate 1/332. Setting: with K_LATENCY, this sets relapse
   periodicity and so how identifiable a relapse is: report tropical and
-  temperate settings separately rather than averaging them (roadmap S7).
+  temperate settings separately rather than averaging them (sensitivity
+  S6).
 
 - `MU_HYPNOZOITE`:
 
@@ -409,7 +418,7 @@ The liver-stage batches a bite seeds, and their activation and death.
   temperate. Unit: stages. Default 0; whole number \>= 0. Source: White
   et al. (2014). Setting: left at 0 the reservoir is tropical, with no
   delay before a hypnozoite can activate; 2 with DELTA_LATENCY gives the
-  temperate pattern. Report the two separately (roadmap S7).
+  temperate pattern. Report the two separately (sensitivity S6).
 
 - `DELTA_LATENCY`:
 
@@ -490,7 +499,7 @@ host; radical cure is nested in a blood-stage course. Off by default.
   1; number in \[0, 1\]. Setting: relapses are often subpatent, and
   every observational result depends on this: sweep it over 0.15 to 1.0
   rather than leaving it at the default of 1, which reports every
-  relapse (roadmap S6).
+  relapse (sensitivity S5).
 
 - `BLOODCURE_COVERAGE`:
 
@@ -585,7 +594,7 @@ return. Off by default.
   Taylor et al. (2019). Setting: a literature assumption rather than an
   estimate from data, and it sets how many recrudescences a 28-day
   follow-up sees: sweep it, though it matters only when
-  P_RECRUD_GIVEN_FAIL is above 0 (roadmap S11).
+  P_RECRUD_GIVEN_FAIL is above 0 (sensitivity S10).
 
 - `RECRUD_DELAY_DIST`:
 

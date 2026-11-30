@@ -7,21 +7,16 @@ sequence.
 
 The analysis below reads
 [`example_run()`](https://shaziaruybal.github.io/malariafwd/reference/example_run.md),
-a small run that ships with the package, so this page shows real output.
-The chunks that run the model are shown but not run here, since they
-need SLiM; run them yourself after checking your setup.
+a small demo run that ships with the package, so this page shows real
+output. The chunks that run the model are shown but not run here, since
+they need SLiM so run them yourself after checking your setup. To see
+what a run of a realistic size looks like, see [A representative
+run](https://shaziaruybal.github.io/malariafwd/articles/representative-run.html).
 
 ## Setup
 
-The model runs the external `slim` binary (SLiM ≥ 5.2) as a subprocess.
-The functions for identity by descent (IBD) and the ancestral
-recombination graph (ARG) also need Python with `tskit` (≥ 1.0) and
-`numpy`, through `reticulate`: with no Python chosen, reticulate sets up
-its own environment with them the first time one of these functions runs
-(this needs internet once), or set `RETICULATE_PYTHON` to a Python that
-has them. Without SLiM you can still read
-[`example_run()`](https://shaziaruybal.github.io/malariafwd/reference/example_run.md);
-without Python only the IBD and ARG sections stop. Check both:
+To check your local setup use the function
+[`check_setup()`](https://shaziaruybal.github.io/malariafwd/reference/check_setup.md).
 
 ``` r
 
@@ -29,61 +24,60 @@ library(malariafwd)
 check_setup()
 ```
 
-## One simulation
+The model runs the external `slim` binary (SLiM ≥ 5.2) as a subprocess.
+The functions for identity by descent (IBD) and the ancestral
+recombination graph (ARG) also need Python with `tskit` (≥ 1.0) and
+`numpy`, through `reticulate`: with no Python chosen, reticulate sets up
+its own environment with them the first time one of these functions runs
+(this needs internet once), or set `RETICULATE_PYTHON` to a Python that
+has them.
 
-[`vivax_params()`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md)
-gives a validated parameter set (all defaults mirror the model);
-override what you need.
+### Running a simulation
+
+Every simulation takes a parameter set using
+[`vivax_params()`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md).
+The default parameters can be used but can be user-specified as needed
+(e.g. changing the number of hosts or the biting rate). More details for
+each parameter, its units and the values it may take, can be found in
+[`?vivax_params`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md)
+and
+[`param_info()`](https://shaziaruybal.github.io/malariafwd/reference/param_info.md)
+or in the [Parameters
+vignette](https://shaziaruybal.github.io/malariafwd/articles/parameters.md).
+
 [`run_sim()`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md)
 launches SLiM and returns a `vivax_run` pointing at the outputs. The
 run’s directory appears when the run has finished, and a directory that
 already holds a run is not replaced unless you pass `overwrite = TRUE`.
+The code chunk below shows you how you could run a first simulation once
+you have checked your setup. For this vignette we will explore the demo
+`example_run` that is included within the package to allow users to
+explore the outputs without having to run a simulation themselves.
 
 ``` r
 
-p   <- vivax_params(N_HOSTS = 100, N_MOSQ = 250, BITING_RATE = 0.1, SIM_DAYS = 548)
-run <- run_sim(p, seed = 1, outdir = file.path(tempdir(), "demo"))   # a few seconds on a laptop
+# Code to set up a parameter set and run a first simulation
+p   <- vivax_params(N_HOSTS = 100, 
+                    N_MOSQ = 250, 
+                    BITING_RATE = 0.1, 
+                    SIM_DAYS = 548)
+
+# this takes a few seconds on a modern laptop
+run <- run_sim(p, 
+               seed = 1, 
+               outdir = file.path(tempdir(), "demo"))   
 ```
 
-Every parameter, with its unit and the values it may take, is in
-[`?vivax_params`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md)
-and
-[`param_info()`](https://shaziaruybal.github.io/malariafwd/reference/param_info.md).
-Here the run is the bundled one, 60 hosts and 150 mosquitoes for 400
-days with imports, case management, recrudescence and co-transmission
-(several genotypes in a bite) switched on.
-[`summarise_run()`](https://shaziaruybal.github.io/malariafwd/reference/summarise_run.md)
-gives its epidemiology: prevalence, the complexity of infection (COI,
-the distinct lineages in an infected host), the entomological
-inoculation rate (EIR, infectious bites per person-year), the force of
-infection (FOI, new clones from bites and imports) and the molecular
-force of blood-stage infection (molFOB, new clones from bites, imports
-and relapses):
+## Demo simulation
+
+The demo run is included with the package and included several features
+to demonstrate the capabilities of the model. The simulation was run
+with 60 hosts and 150 mosquitoes for 400 days with imports and case
+management.
 
 ``` r
 
 library(malariafwd)
-param_info(c("N_HOSTS", "BITING_RATE"))
-#>           name        group default         type                 unit
-#>         <char>       <char>  <char>       <char>               <char>
-#> 1:     N_HOSTS   Population      40 whole number                hosts
-#> 2: BITING_RATE Transmission     0.1       number per mosquito per day
-#>                                                                                                                                                          allowed
-#>                                                                                                                                                           <char>
-#> 1:                                                                                                                                             whole number >= 1
-#> 2: number > 0; a mosquito bites at most once a day, so it warns when the peak over the run, with its seasonal, intervention and resurgence multipliers, passes 1
-#>                                                                                                                 meaning
-#>                                                                                                                  <char>
-#> 1:                                                                                      Humans; the number is constant.
-#> 2: Daily probability that a mosquito bites. Bites per human per day are BITING_RATE x N_MOSQ / N_HOSTS, not this value.
-#>    source
-#>    <char>
-#> 1:   <NA>
-#> 2:   <NA>
-#>                                                                                                                                                                                                                      setting
-#>                                                                                                                                                                                                                       <char>
-#> 1:                                                      prevalence and COI are scale-dependent, so a transmission rate fitted at one population size does not transfer: calibrate at the size you will publish (roadmap S10)
-#> 2: the main transmission knob, but prevalence and complexity of infection are scale-dependent, so a value fitted on a small population does not transfer: calibrate it at the population size you will publish (roadmap S10)
 run <- example_run()
 run
 #> <vivax_run> seed 2 
@@ -105,68 +99,203 @@ run
 #>     IMPORT_START             = 1
 #>     IMPORT_RATE_PER_TICK     = 0.05
 #>   SLiM 5.2, malariafwd 0.1.0
+```
+
+The model outputs include **events** (infections, relapses, recoveries,
+deaths, etc.) and **state** (the daily state of every host). The events
+are stored in `events.tsv` and the state in `state.tsv`. The run’s
+directory also holds the tree sequence (`.trees`) and a summary of the
+parameters used (`params.tsv`).
+
+You can use
+[`load_events()`](https://shaziaruybal.github.io/malariafwd/reference/load_events.md)
+and
+[`load_state()`](https://shaziaruybal.github.io/malariafwd/reference/load_state.md)
+to read the events and state data, respectively.
+[`summarise_run()`](https://shaziaruybal.github.io/malariafwd/reference/summarise_run.md)
+gives the run’s epidemiology: prevalence, the complexity of infection
+(COI, the distinct lineages in an infected host), the entomological
+inoculation rate (EIR, infectious bites per person-year), the force of
+infection (FOI, new clones from bites and imports) and the molecular
+force of blood-stage infection (molFOB, new clones from bites, imports
+and relapses):
+
+``` r
 
 ev <- load_events(run)      # one row per event; ?events.tsv describes the columns
 st <- load_state(run)       # per-tick host state
-summarise_run(run)          # over the second half of the run
-#>    from_tick to_tick n_days exclude_masked extinct extinct_tick never_started
-#>        <int>   <int>  <int>         <lgcl>  <lgcl>        <int>        <lgcl>
-#> 1:       201     400    200          FALSE   FALSE           NA         FALSE
-#>    prevalence_frac coi_mean coi_median polyclonal_frac hypnozoites_per_host
-#>              <num>    <num>      <num>           <num>                <num>
-#> 1:       0.2503333 1.338549          1       0.2563249             1.705667
-#>    eir_per_py foi_per_py molfob_clones_per_py molfob_episodes_per_py
-#>         <num>      <num>                <num>                  <num>
-#> 1:   3.680417       2.92             6.722083               6.782917
-#>    relapses_per_py_at_risk relapse_frac_episodes relapse_frac_acquisitions
-#>                      <num>                 <num>                     <num>
-#> 1:                 5.55657             0.5605381                 0.5656109
-#>    imported_frac n_imported n_local_reinfection n_relapse n_relapse_masked
-#>            <num>      <int>               <int>     <int>            <int>
-#> 1:     0.1354167         13                  83       125               69
-#>    n_recrudescence n_bloodstage_courses person_years person_years_at_risk
-#>              <int>                <int>        <num>                <num>
-#> 1:               2                   58     32.87671             22.49589
+s  <- summarise_run(run)    # over the second half of the run
+knitr::kable(data.frame(metric = names(s),
+                        value = vapply(s, function(x) format(x, digits = 3), character(1))),
+             row.names = FALSE, col.names = c("Metric", "Value"))
 ```
 
-## Sense-check the run
+| Metric                    | Value |
+|:--------------------------|:------|
+| from_tick                 | 201   |
+| to_tick                   | 400   |
+| n_days                    | 200   |
+| exclude_masked            | FALSE |
+| extinct                   | FALSE |
+| extinct_tick              | NA    |
+| never_started             | FALSE |
+| prevalence_frac           | 0.25  |
+| coi_mean                  | 1.34  |
+| coi_median                | 1     |
+| polyclonal_frac           | 0.256 |
+| hypnozoites_per_host      | 1.71  |
+| eir_per_py                | 3.68  |
+| foi_per_py                | 2.92  |
+| molfob_clones_per_py      | 6.72  |
+| molfob_episodes_per_py    | 6.78  |
+| relapses_per_py_at_risk   | 5.56  |
+| relapse_frac_episodes     | 0.561 |
+| relapse_frac_acquisitions | 0.566 |
+| imported_frac             | 0.135 |
+| n_imported                | 13    |
+| n_local_reinfection       | 83    |
+| n_relapse                 | 125   |
+| n_relapse_masked          | 69    |
+| n_recrudescence           | 2     |
+| n_bloodstage_courses      | 58    |
+| person_years              | 32.9  |
+| person_years_at_risk      | 22.5  |
+
+## Run “diagnostics”
 
 [`plot_diagnostics()`](https://shaziaruybal.github.io/malariafwd/reference/plot_diagnostics.md)
-is a one-call health dashboard — prevalence, incidence and force of
-infection by origin (FOI vs molFOB), COI, the hypnozoite reservoir, and
-circulating-lineage richness over time — so you can spot extinction,
-saturation, or non-stationarity at a glance.
+can be used to check the key epidemiological features of the run:
+prevalence, incidence and force of infection by origin (FOI vs molFOB),
+complexity of infection (COI), the hypnozoite reservoir size per host,
+and circulating-lineage richness over time. This can be used to
+sense-check the run and spot extinction, saturation, or non-stationarity
+at a glance.
 
 ``` r
 
 plot_diagnostics(run)
 ```
 
-![](malariafwd_files/figure-html/unnamed-chunk-5-1.png)
+![](malariafwd_files/figure-html/unnamed-chunk-6-1.png)
 
-## Ground-truth IBD
+## Classifying cases
 
-[`ibd_pairs()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
-computes genome-wide IBD from the tree sequence, keyed by pedigree id,
-and
-[`ibd_lookup()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_lookup.md)
-reads a pair’s value (`NA` for a genome the object does not hold). A
-relapse is clonal to the hypnozoite batch it woke from (IBD = 1). These
-chunks need Python with tskit:
+You can use
+[`classify_cases()`](https://shaziaruybal.github.io/malariafwd/reference/classify_cases.md)
+to classify each case by its true origin: relapse, reinfection, or
+import. This is useful for evaluating the performance of diagnostic
+tests or other analyses that attempt to classify cases based on observed
+data.
 
 ``` r
 
 cs <- classify_cases(ev)                           # each case by TRUE origin
+cs
+#>       tick human_id episode_id lineage_id oocyst_id pedigree_id
+#>      <int>    <int>     <char>     <char>     <int>       <int>
+#>   1:    13       10      10:13          7         8          51
+#>   2:    17       36      36:17         82        -1          82
+#>   3:    28       40      40:28          4        23          98
+#>   4:    33       10      10:33          7         8         121
+#>   5:    33       10      10:33        127        -1         127
+#>  ---                                                           
+#> 295:   396       58     58:396        649       418        1648
+#> 296:   396        4      4:396        697       852        1653
+#> 297:   397       36     36:397        697       828        1663
+#> 298:   398        6      6:398       1005       680        1669
+#> 299:   398       58     58:398       1279       745        1670
+#>                 origin imported detected into_patent_lineage
+#>                 <char>   <lgcl>    <int>              <lgcl>
+#>   1: local reinfection    FALSE        1               FALSE
+#>   2:          imported     TRUE        1               FALSE
+#>   3: local reinfection    FALSE        1               FALSE
+#>   4:           relapse    FALSE        1                TRUE
+#>   5:          imported     TRUE        1               FALSE
+#>  ---                                                        
+#> 295:           relapse    FALSE        0                TRUE
+#> 296: local reinfection    FALSE        1               FALSE
+#> 297: local reinfection    FALSE        1               FALSE
+#> 298:           relapse    FALSE        1                TRUE
+#> 299:           relapse    FALSE        1                TRUE
+```
+
+## Plots
+
+The plot shows the prevalence of each host state over time, for instance
+active blood-stage infections or hypnozoite carriers.
+
+``` r
+
+plot_host_state_prevalence(host_state_prevalence(st))
+```
+
+![](malariafwd_files/figure-html/unnamed-chunk-8-1.png)
+
+The plot below shows the time to relapse for all relapses in the run,
+which is useful for evaluating the performance of diagnostic tests or
+other analyses that attempt to classify cases based on observed data.
+
+``` r
+
+plot_relapse_km(time_to_relapse(run))
+```
+
+![](malariafwd_files/figure-html/unnamed-chunk-9-1.png)
+
+## Ground-truth IBD
+
+The IBD between every pair of genomes is recorded in the tree sequence,
+so you can get the ground-truth IBD for any pair of genomes. These
+functions interface with Python and `tskit` via the `reticulate` R
+package.
+
+[`ibd_pairs()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
+computes genome-wide IBD from the tree sequence, keyed by pedigree id.
+It stores the number of genomes, pairwise comparisons and minimum IBD
+segment where specified (eg 1000bp).
+
+``` r
+
 x  <- ibd_pairs(run, ids = cs$pedigree_id)
 x                                                  # genomes, pairs, and where they came from
 #> <vivax_ibd> 299 genomes, 44551 pairs, min_span 1000 bp
 #>   segments: not computed
 #>   from <tempdir>/malariafwd-example-run-60b2e786/plasmo.trees, ending on tick 400
+```
+
+[`ibd_lookup()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_lookup.md)
+reads a pair’s IBD (`NA` for a genome the object does not hold). A
+relapse is always clonal to the hypnozoite batch it reactivated from
+(IBD = 1).
+
+``` r
+
 ibd_lookup(x, cs$pedigree_id[1], cs$pedigree_id[2])
 #> [1] 0
-ibd_truth_pairs(run)[cls == "relapse vs its origin", summary(ibd)]   # up to 60 relapses vs their batches: 1
-#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>       1       1       1       1       1       1
+```
+
+We can take a look at the pairwise IBD distribution among all pairs in
+our simulation:
+
+``` r
+
+x$pairs |>
+  ggplot2::ggplot(ggplot2::aes(x = ibd)) + 
+      ggplot2::geom_histogram(binwidth = 0.1) + 
+      ggplot2::theme_bw()
+```
+
+![](malariafwd_files/figure-html/unnamed-chunk-12-1.png)
+
+You can use the
+[`recurrences()`](https://shaziaruybal.github.io/malariafwd/reference/recurrences.md)
+function to get the IBD between each recurrence and its host’s earlier
+episodes. This is useful for evaluating the performance of diagnostic
+tests or other analyses that attempt to classify cases based on observed
+data.
+
+``` r
+
 head(recurrences(ev, ibd = x))                     # each recurrence vs the host's earlier episodes
 #>    human_id episode_id  tick pedigree_id lineage_id            origin imported
 #>       <int>     <char> <int>       <int>     <char>            <char>   <lgcl>
@@ -200,6 +329,15 @@ head(recurrences(ev, ibd = x))                     # each recurrence vs the host
 #> 4:     1
 #> 5:     1
 #> 6:     0
+```
+
+The
+[`new_infection_diversity()`](https://shaziaruybal.github.io/malariafwd/reference/new_infection_diversity.md)
+function computes the background relatedness of the population (i.e.,
+not within-host diversity but rather between-host IBD).
+
+``` r
+
 new_infection_diversity(run)                       # relatedness of the transmitting population
 #>      win  days     n n_pairs  mean_ibd clonal_frac n_lineages
 #>    <int> <int> <int>   <int>     <num>       <num>      <int>
@@ -210,7 +348,11 @@ new_infection_diversity(run)                       # relatedness of the transmit
 counts all shared ancestry, however far back it goes. Ask for `segments`
 to get the shared blocks themselves: each a maximal stretch inherited
 from one common ancestor, cut at the chromosome junctions, and tagged
-with that ancestor:
+with that ancestor. See
+[`?ibd_pairs`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
+for more information on `mrca_time` and `depth`. The example below shows
+the first 50 genomes’ pairwise IBD segments, and then the IBD from
+ancestors of the last six months only.
 
 ``` r
 
@@ -244,16 +386,27 @@ head(sg$segments[depth <= 180, .(ibd_180 = sum(length) / sg$sequence_length), by
 #> 6:    51   281 1.0000000
 ```
 
-`mrca_time` is a tskit node time – ticks before the **end of the run**,
-not an age. A “recent ancestry only” variant filters on `depth`, the age
-of each segment’s common ancestor measured from the pair itself (for
-example `sg$segments[depth <= 180]`), never on `mrca_time` alone: that
-scores a pair by when its lineage last branched rather than by how
-related the two genomes are, which inverts the relapse-vs-reinfection
-comparison. See
-[`?ibd_pairs`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md).
+## More advanced features
 
-## Parallel sweeps
+See
+[`?run_sim`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md),
+[`?ibd_pairs`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
+and
+[`?malariafwd`](https://shaziaruybal.github.io/malariafwd/reference/malariafwd-package.md),
+the [model
+description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html),
+and the [design
+decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html) for
+more.
+
+### Parallel sweeps
+
+You may want to run several parameter sets, each with several seeds, to
+explore the model’s behaviour.
+[`run_grid()`](https://shaziaruybal.github.io/malariafwd/reference/run_grid.md)
+does this in parallel, and
+[`load_grid()`](https://shaziaruybal.github.io/malariafwd/reference/load_grid.md)
+reads back the results.
 
 [`run_grid()`](https://shaziaruybal.github.io/malariafwd/reference/run_grid.md)
 runs every (parameter set × seed) in parallel via the `future` backend.
@@ -282,30 +435,3 @@ res   # one row per cell: set, seed, outdir, ok, skipped, error, extinct_tick, n
       # elapsed_s, finished, slim_version, malariafwd_version, and BITING_RATE, which varies
 load_grid(base)   # the same table, from grid.tsv
 ```
-
-## Plots
-
-``` r
-
-plot_host_state_prevalence(host_state_prevalence(st))
-```
-
-![](malariafwd_files/figure-html/unnamed-chunk-9-1.png)
-
-``` r
-
-plot_relapse_km(time_to_relapse(run))
-```
-
-![](malariafwd_files/figure-html/unnamed-chunk-9-2.png)
-
-See
-[`?run_sim`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md),
-[`?ibd_pairs`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
-and
-[`?malariafwd`](https://shaziaruybal.github.io/malariafwd/reference/malariafwd-package.md),
-the [model
-description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html),
-and the [design
-decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html) for
-more.

@@ -12,9 +12,13 @@
 <link rel="manifest" href="site.webmanifest">
 <script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Atkinson_Hyperlegible-0.5.0/font.css" rel="stylesheet">
+<link href="deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
+<link href="deps/Lexend-0.5.0/font.css" rel="stylesheet">
+<link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Forward Simulation of Plasmodium vivax Transmission and Genetics">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
+<meta property="og:title" content="Forward Simulation of Plasmodium vivax Transmission and Genetics">
 <meta name="description" content="An R interface to a SLiM (Eidos) + tskit individual-based forward simulator of Plasmodium vivax malaria. Models blood-stage infection, the hypnozoite reservoir and relapses, meiotic recombination in the mosquito, and importation/interventions on a neutral 14-chromosome PvP01 genome, recording a tskit tree sequence for ground-truth identity-by-descent. The package runs the model from R (single runs and parallel multi-seed / multi-parameter sweeps) and provides tidy loaders, epidemiological + genetic metrics, ground-truth IBD via tskit, marker genotypes painted on the genealogy and written as VCF, and plotting helpers.">
 <meta property="og:description" content="An R interface to a SLiM (Eidos) + tskit individual-based forward simulator of Plasmodium vivax malaria. Models blood-stage infection, the hypnozoite reservoir and relapses, meiotic recombination in the mosquito, and importation/interventions on a neutral 14-chromosome PvP01 genome, recording a tskit tree sequence for ground-truth identity-by-descent. The package runs the model from R (single runs and parallel multi-seed / multi-parameter sweeps) and provides tidy loaders, epidemiological + genetic metrics, ground-truth IBD via tskit, marker genotypes painted on the genealogy and written as VCF, and plotting helpers.">
 <meta property="og:image" content="https://shaziaruybal.github.io/malariafwd/logo.png">
@@ -41,7 +45,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/parameters.html">Choosing parameters</a></li>
+<li><a class="dropdown-item" href="articles/representative-run.html">A representative run</a></li>
+    <li><a class="dropdown-item" href="articles/parameters.html">Choosing parameters</a></li>
     <li><a class="dropdown-item" href="articles/anatomy.html">Reading the outputs</a></li>
   </ul>
 </li>
@@ -50,11 +55,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-the-model">
 <li><a class="dropdown-item" href="MODEL_DESCRIPTION.html">Model description</a></li>
     <li><a class="dropdown-item" href="DECISIONS.html">Design decisions</a></li>
-    <li><a class="dropdown-item" href="VALIDATION.html">Validation</a></li>
     <li><a class="dropdown-item" href="METRICS.html">Derived metrics</a></li>
-    <li><a class="dropdown-item" href="IMPLEMENTATION_NOTES.html">Implementation notes</a></li>
     <li><a class="dropdown-item" href="ROADMAP.html">Ongoing and future work</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/shaziaruybal/malariafwd/tree/main/inst/validation">Validation scripts and their results</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -92,7 +94,7 @@
 </blockquote>
 <p><em>malariafwd</em> is an individual-based forward simulator of <em>Plasmodium vivax</em> transmission and genetics that leverages the <a href="https://messerlab.org/slim/" class="external-link">SLiM</a> and <a href="https://tskit.dev/" class="external-link"><em>tskit</em></a> ecosystem. The model couples host and vector dynamics, co-transmission, meiotic recombination in the mosquito, and a hypnozoite reservoir, with whole-genome simulation, so every parasite genome, including latent hypnozoites, has a known origin and genealogy. Full parasite genealogies across the 14 chromosomes of the PvP01 reference genome are recorded as tree sequences for efficient storage. This also enables access to ancestral recombination graphs (ARG) and provides ground-truth identity-by-descent (IBD).</p>
 <p><em>malariafwd</em> is built for questions whose answers are normally unobservable: for instance, is a recurrence a relapse, a reinfection or a recrudescence? How much of a case load comes from the hypnozoite reservoir? How robustly does an IBD or COI estimator recover the ground truth? How identifiable are IBD and other genetic metrics under given transmission and parasite diversity conditions?</p>
-<p>Further details on the model can be found in the <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model documentation</a>.</p>
+<p>Further details on the model can be found in the <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model documentation</a> and the package <a href="https://shaziaruybal.github.io/malariafwd/">website</a>.</p>
 <div class="section level2">
 <h2 id="requirements">Requirements<a class="anchor" aria-label="anchor" href="#requirements"></a>
 </h2>
@@ -163,29 +165,22 @@
 <p>The model runs as a <strong>subprocess</strong> (<code>processx</code>, shell-free) with parameters passed as <code>-d</code> overrides; it writes <code>events.tsv</code>, <code>state.tsv</code>, <code>plasmo.trees</code>, and a provenance snapshot into each run directory (<code><a href="reference/malariafwd-outputs.html">?events.tsv</a></code> and <code><a href="reference/malariafwd-outputs.html">?state.tsv</a></code> describe the columns). <code>reticulate</code> + <code>tskit</code> are used only to compute IBD from the recorded tree sequence. Multi-run sweeps parallelise via <code>future</code>. Set <code>VERBOSE = TRUE</code> to see the full per-event narration; the default is quiet.</p>
 </div>
 <div class="section level2">
-<h2 id="learn-more">Learn more<a class="anchor" aria-label="anchor" href="#learn-more"></a>
+<h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
 </h2>
+<p>The <a href="https://shaziaruybal.github.io/malariafwd/">website</a> has the guides, the function reference and the model documents. To start:</p>
 <ul>
 <li>
-<a href="https://shaziaruybal.github.io/malariafwd/articles/malariafwd.html">Getting started</a>: a run, from its parameters to its ground truth and IBD.</li>
+<a href="https://shaziaruybal.github.io/malariafwd/articles/malariafwd.html">Getting started</a>: a first run, from its parameters to its ground truth and IBD.</li>
 <li>
-<a href="https://shaziaruybal.github.io/malariafwd/articles/parameters.html">Choosing parameters</a>: the parameters that are easy to get wrong, and how to choose a value for each.</li>
-<li>
-<a href="https://shaziaruybal.github.io/malariafwd/articles/anatomy.html">Reading the outputs</a>: what each output holds, and how to read it.</li>
+<a href="https://shaziaruybal.github.io/malariafwd/articles/representative-run.html">A representative run</a>: what a run of a realistic size looks like, and the code that makes it.</li>
 <li>
 <a href="https://shaziaruybal.github.io/malariafwd/reference/">Reference</a>: every function, starting with the terms they share (<code><a href="reference/malariafwd-package.html">?malariafwd</a></code>).</li>
 <li>
 <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">Model description</a>: the model in full, with its parameters and assumptions.</li>
 <li>
-<a href="https://shaziaruybal.github.io/malariafwd/DECISIONS.html">Design decisions</a>: why each modelling choice was made.</li>
-<li>
 <a href="https://shaziaruybal.github.io/malariafwd/VALIDATION.html">Validation</a>: how the model is checked, and what each check found.</li>
-<li>
-<a href="https://shaziaruybal.github.io/malariafwd/METRICS.html">Derived metrics</a>: what each number a run yields means, and how it is counted.</li>
-<li>
-<a href="https://shaziaruybal.github.io/malariafwd/ROADMAP.html">Ongoing and future work</a>: the sensitivity analyses still needed and the extensions planned.</li>
-<li>The validation scripts are installed with the package, with the results of their last run in <code>RESULTS.md</code>: list them with <code>dir(system.file("validation", package = "malariafwd"))</code> and run one with <code><a href="https://rdrr.io/r/base/source.html" class="external-link">source()</a></code>, for example <code>source(system.file("validation", "audit_events_and_ibd.R", package = "malariafwd"))</code>.</li>
 </ul>
+<p>The other guides, the design decisions, the derived metrics and the roadmap are in the website’s menus.</p>
 </div>
 <div class="section level2">
 <h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
@@ -228,7 +223,6 @@
 <li><a href="https://github.com/shaziaruybal/malariafwd/" class="external-link">Browse source code</a></li>
 <li><a href="https://github.com/shaziaruybal/malariafwd/issues" class="external-link">Report a bug</a></li>
 <li><a href="MODEL_DESCRIPTION.html">Model description</a></li>
-<li><a href="DECISIONS.html">Design decisions</a></li>
 </ul>
 </div>
 

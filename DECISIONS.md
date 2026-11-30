@@ -1,25 +1,23 @@
 # Design decisions
 
-Why the model and the R package are built the way they are. Each entry
-states a choice, the reason for it, the alternatives considered and set
-aside, and the tests or validation scripts that check it. The [model
-description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html)
-says what the model does; this page says why.
-[Validation](https://shaziaruybal.github.io/malariafwd/VALIDATION.html),
-[derived
-metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html), the
-[implementation
-notes](https://shaziaruybal.github.io/malariafwd/IMPLEMENTATION_NOTES.html)
-and the
-[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html) are
-documents of their own.
+This page is for anyone who wants to know why the model or the package
+does something the way it does. Each entry gives a choice, the reasons
+for it, the alternatives considered where there were any, and the tests
+or validation scripts that check it. The entries are numbered D1 to D54,
+and the [model
+description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html),
+the model file (`inst/slim/malariafwd_vivax.slim`) and the R code cite
+them by number, as in “(D21)”. The page is not meant to be read in
+order: look up the entry you were pointed to.
 
-The entries are grouped by topic and numbered D1 to D54. The model file
-(`inst/slim/malariafwd_vivax.slim`), the R code and the model
-description cite them by number, as in “(D21)”. *How to check* names
-tests in `tests/testthat/`, which `devtools::test()` runs, and
-validation scripts in `inst/validation/`, whose last results are in
-`inst/validation/RESULTS.md`.
+The terms used here are defined in the glossary of the model description
+(section 16), and the papers cited are listed in its section 18. D1, D2,
+D6 to D8 and D42 to D54 are about the R package, so if you are
+interested only in the model you can skip them.
+
+*How to check* names tests in `tests/testthat/`, which
+`devtools::test()` runs, and validation scripts in `inst/validation/`,
+whose last results are in `inst/validation/RESULTS.md`.
 
 - The simulator, a run and its record (D1–D8)
 - Hosts, blood stage and superinfection (D9–D12)
@@ -35,7 +33,7 @@ What a run is and how it is made: the model in SLiM, one day a tick,
 launched from R as a subprocess, with a record that repeats it, the
 outcomes it writes down, and a grid that resumes from what is on disk.
 
-### D1 — The package is the engine and the readers of its ground truth
+### D1 Package scope
 
 **Decision.** malariafwd is the SLiM model, the R functions that run it
 one simulation or a whole grid at a time, and the readers of what a run
@@ -58,7 +56,7 @@ research.
 **How to check.** `tests/testthat/test-exports.R` lists the exports
 exactly.
 
-### D2 — SLiM runs as a subprocess, and Python is reached through one check
+### D2 Running SLiM and Python
 
 **Decision.**
 [`run_sim()`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md)
@@ -89,7 +87,7 @@ answers without a condition, and
 reports SLiM, the model and the Python side.
 
 **Why.** Launching a process costs little beside a run, which takes tens
-of seconds for 150 hosts over three years (MODEL_DESCRIPTION 16.6), and
+of seconds for 150 hosts over three years (MODEL_DESCRIPTION 14.3), and
 a model that writes its own files needs nothing from R while it runs.
 Without a shell, the quotes of an Eidos string, such as `OUTDIR='.'` or
 a `SIM_ID` with an apostrophe, reach SLiM as written. One model file
@@ -116,41 +114,29 @@ check, and
 [`check_setup()`](https://shaziaruybal.github.io/malariafwd/reference/check_setup.md))
 and `tests/testthat/test-run-dir.R` (a run’s key ignores `VERBOSE`).
 
-### D3 — Time advances in daily ticks, and a duration parameter is the mean of a geometric duration
+### D3 Daily time step and durations
 
-**Decision.** One tick is one day, in SLiM’s nonWF order.
-`reproduction()` draws the day’s hypnozoite activations, as relapses,
-and deaths; clones the hypnozoite batch of an import that arrived the
-day before; runs the bites, with uptake and meiosis in the mosquito and
-inoculation in the host; and re-expands the suppressed clones whose day
-has come, as recrudescences. `early()` removes the emptied hypnozoite
-batches and the clones the day’s recrudescences replaced, which SLiM
-cannot kill in `reproduction()`; gives the courses that are due; clears
-blood-stage clones; kills and replaces mosquitoes; gives an MDA round on
-`MDA_TICK`; brings the day’s imports; and ends the run if no parasite is
-left and none can still come (D5). `late()` writes the day’s rows of
-`state.tsv`, and on the last day the tree sequence. A duration parameter
-D, such as `MEAN_BLOOD_STAGE_DURATION` or `MOSQ_LIFESPAN`, is the mean
-of a geometric duration: the event happens each day with probability
-1/D. `TREATMENT_DELAY` and, by default, `MEAN_RECRUD_DELAY` follow the
-same rule from the day after the case or the suppression, so each lasts
-at least a day (D32). `BITING_RATE`, `ALPHA_ACTIVATE`, `MU_HYPNOZOITE`
-and `DELTA_LATENCY` are daily probabilities, so the waiting times they
-set are geometric too; `EIP_DAYS` and `GAMETOCYTE_DELAY` are delays of a
-set number of days. A mosquito bites at most once a day, so
+**Decision.** One tick is one day. Section 2 of the model description
+gives the order of events in a day. A duration parameter D, such as
+`MEAN_BLOOD_STAGE_DURATION` or `MOSQ_LIFESPAN`, is the mean of a
+geometric duration: the event happens each day with probability 1/D.
+`TREATMENT_DELAY` and, by default, `MEAN_RECRUD_DELAY` follow the same
+rule from the day after the case or the suppression, so each lasts at
+least a day (D32). `BITING_RATE`, `ALPHA_ACTIVATE`, `MU_HYPNOZOITE` and
+`DELTA_LATENCY` are daily probabilities, so the waiting times they set
+are geometric too; `EIP_DAYS` and `GAMETOCYTE_DELAY` are delays of a set
+number of days. A mosquito bites at most once a day, so
 [`vivax_params()`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md)
 warns when `BITING_RATE` times its seasonal, intervention and resurgence
 multipliers passes 1 on a day of the run.
 
-**Why.** Every duration has one reading, and each parameter means what
-it says: at the default of 60 days, blood-stage clearance is White et
-al. (2014)’s rate of 1/60 a day applied as a daily probability, and an
-infection lasts 60 days on average. Two steps sit where SLiM requires:
-imports arrive in `early()`, since `reproduction()` runs only while a
-parasite exists and an import must be able to seed an empty population
-(D38), and courses are given in `early()`, the first point at which a
-genome made in that day’s `reproduction()` can be seen, so radical cure
-reaches the batch the case’s own bite seeded (D31).
+**Why.** Every duration has one reading, and a parameter’s value is the
+quantity it names: at the default of 60 days, blood-stage clearance is
+White et al. (2014)’s rate of 1/60 a day applied as a daily probability,
+and an infection lasts 60 days on average. Two steps sit where SLiM
+requires them: imports arrive in `early()`, so that an import can seed
+an empty population (D38), and treatment courses are given in `early()`,
+so that radical cure reaches the batch the case’s own bite left (D31).
 
 **Alternatives considered.** Converting each duration with 1 -
 exp(-1/D), natural in a continuous-time model, would not fit a model
@@ -165,7 +151,7 @@ delays have mean D and last at least a day) and
 `tests/testthat/test-params.R` (the biting warning follows the model’s
 own seasonal, intervention and boost timeline).
 
-### D4 — Every genome is remembered in the tree sequence before it is killed
+### D4 Recording every genome
 
 **Decision.** Every path that removes a genome first calls
 `treeSeqRememberIndividuals(permanent = RETAIN_FULL_HISTORY)`: natural
@@ -191,11 +177,11 @@ runs that will never ask about earlier infections.
 
 **How to check.** `inst/validation/audit_events_and_ibd.R` (the logged
 cases are in the tree sequence), `tests/testthat/test-ibd.R` (every
-relapse is found, at IBD 1, with the batch it woke from) and
+relapse is found, at IBD 1, with the batch it reactivated from) and
 `tests/testthat/test-no-parasite.R` (with `RETAIN_FULL_HISTORY = FALSE`,
 the readers give their `NA` rows, and the error names the setting).
 
-### D5 — A run that dies out, and one that never starts, are results the run writes down
+### D5 Extinction and runs that never start
 
 **Decision.** A run goes extinct on the first tick on which no parasite
 is left in any host or mosquito, hypnozoites included, and no
@@ -244,7 +230,7 @@ error would lose a sweep’s cell to chance. Recording it as an extinction
 would confuse a run that never had a parasite with one whose parasites
 died out. Refusing a founder-free set whose imports cannot take would
 remove a legitimate null arm of a grid, as a closed border is, whose
-honest outcome is that it never started.
+outcome is that it never started.
 
 **How to check.** `tests/testthat/test-run.R` (a run that dies out, also
 with imports set outside it; founder-free runs whose imports never take,
@@ -255,7 +241,7 @@ by the model run directly), `tests/testthat/test-load.R` and
 `tests/testthat/test-no-parasite.R` (extinct and never-started runs load
 with the usual columns, and every reader takes them).
 
-### D6 — A run directory holds one whole run or what it held before
+### D6 The run directory
 
 **Decision.**
 [`run_sim()`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md)
@@ -299,7 +285,7 @@ has finished; SLiM’s error output reaches `run.log`; a run is reused or
 replaced only when asked; other files are never touched; `DONE`’s rows
 and key; an incomplete directory warns once).
 
-### D7 — A run’s record rebuilds the run, and one seed gives one set of tables
+### D7 Repeating a run
 
 **Decision.** `params.tsv` holds every resolved parameter, with
 `ACTUAL_SEED`, the SLiM and package versions, the derived
@@ -368,7 +354,7 @@ where SLiM reuses a dead genome’s memory, and two runs of one seed give
 the same tables) and `inst/validation/check_parameters.R` (one seed
 gives a byte-identical event log).
 
-### D8 — A grid checks every cell first, runs one future per cell, resumes from disk and records itself
+### D8 Parameter grids
 
 **Decision.**
 [`run_grid()`](https://shaziaruybal.github.io/malariafwd/reference/run_grid.md)
@@ -431,16 +417,16 @@ The host side: how long a clone lasts, how many a host can take, which
 of its parasites a mosquito can see, and when a clone can pass parasites
 on.
 
-### D9 — A blood-stage clone clears on a daily draw, with no age ceiling
+### D9 Blood-stage clearance
 
 **Decision.** Each patent blood-stage clone clears on its own each day,
 in `early()`, with probability `1/MEAN_BLOOD_STAGE_DURATION`, so a host
 carrying several clones loses them independently and its MOI decays
 rather than collapsing at once. A clone cannot clear on the day its
 blood stage began, so its blood stage lasts a geometric number of days,
-at least one, with mean `MEAN_BLOOD_STAGE_DURATION` (D3). No ceiling
-clears a clone by age. A subpatent clone makes no draw, and a
-recrudescence is a new clone (D33); since no draw depends on age, a
+at least one, with mean `MEAN_BLOOD_STAGE_DURATION` (D3). Only this
+daily draw ends an untreated clone. A subpatent clone makes no draw, and
+a recrudescence is a new clone (D33); since no draw depends on age, a
 recrudescence clears as a new infection does, and a clone that cycles
 through suppression has no limit on its total persistence.
 `MEAN_BLOOD_STAGE_DURATION` must be finite and at least 1, in
@@ -469,7 +455,7 @@ that none is forced to clear at a set age.
 infinite one, and `tests/testthat/test-slim.R` a mean below 1 in a run
 started directly with `slim -d`.
 
-### D10 — One superinfection gate for every new inoculation, counting the clones a host gained that day
+### D10 Superinfection limit
 
 **Decision.** A host already carrying `MAX_MOI` blood-stage lineages,
 patent or subpatent, takes no new inoculation, a local bite or an import
@@ -503,9 +489,10 @@ in `reproduction()` to its host only when that callback ends, so without
 the day’s list the clones a host gained earlier that day would be hidden
 from its later bites. `MAX_MOI = 0` would refuse every inoculation, an
 empty host’s included, where 1 already means no superinfection. At the
-default of 20 the gate is a guard that seldom binds, COI being typically
-1 to 3; set low, it becomes the quantity a run measures, as the roadmap
-warns.
+default of 20 the limit is rarely reached, because the complexity of
+infection (COI) is typically 1 to 3. Set it low and the limit shapes the
+results; see item S7 of the [sensitivity analysis
+considerations](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#sensitivity-analysis-considerations).
 
 **Alternatives considered.** Gating a bite only when the host has an
 infectious clone: two gates for one rule about parasite burden, under
@@ -527,7 +514,7 @@ into subpatency, no bite reaches a host once its clone is suppressed.
 `inst/validation/check_parameters.R` checks that `MAX_MOI = 2` lowers
 mean COI.
 
-### D11 — Patency, infectiousness and capacity are three separate counts
+### D11 Patent, infectious and present lineages
 
 **Decision.** The model asks three questions of a host’s blood stage and
 answers each with its own count of distinct lineages; none counts
@@ -560,10 +547,9 @@ about parasite burden (D10).
 or a separate infectious tag with the bite loop still testing the patent
 count. Either way the bite loop passes over a host whose clones are all
 subpatent, so that host never infects a mosquito whatever
-`SUBPATENT_INFECTIVITY` says, and nothing shows it: the subpatent
-compartment is usually small, so a missing route looks like a minor one.
-The patent count would also let a host whose clones are subpatent take
-bites past `MAX_MOI`.
+`SUBPATENT_INFECTIVITY` says, and nothing shows it, because the
+subpatent compartment is usually small. The patent count would also let
+a host whose clones are subpatent take bites past `MAX_MOI`.
 
 **How to check.** `tests/testthat/test-run.R` refuses a bite on a host
 at `MAX_MOI = 1` whose clone is suppressed at
@@ -577,7 +563,7 @@ in a run whose courses fail into subpatency: uptakes from hosts with
 `moi_active = 0` number 0 at `SUBPATENT_INFECTIVITY = 0` and rise with
 it.
 
-### D12 — Gametocyte gating is in the model and acts as the identity at the shipped defaults
+### D12 Gametocyte delay and carriage
 
 **Decision.** A blood-stage clone can infect a mosquito only from
 `gametocyte_ready_tick`, its onset plus `GAMETOCYTE_DELAY` days, and
@@ -589,20 +575,21 @@ made in `reproduction()` joins its host only when that callback ends and
 an import arrives in `early()`, after the bites; so a `GAMETOCYTE_DELAY`
 of 0 acts as 1. A mosquito that bites a host none of whose clones pass
 the gate takes up nothing. The gate applies after the subpatent clones
-have been thinned at `SUBPATENT_INFECTIVITY` (D11); at the shipped
-`GAMETOCYTE_DELAY = 0` and `P_GAMETOCYTE = 1` it passes every clone and
-draws no random number, so a default run is identical to one without the
-gate.
+have been thinned at `SUBPATENT_INFECTIVITY` (D11); at the default
+`GAMETOCYTE_DELAY = 0` and `P_GAMETOCYTE = 1` every clone passes and no
+random number is drawn, so a default run is the same as a run without
+this step.
 
 **Why.** Vivax gametocytes appear early, at or near the onset of
 symptoms rather than after the 10 to 12 days falciparum gametocytes take
 to mature (Bousema & Drakeley 2011; Koepfli et al. 2021), so
 infectiousness runs close to the blood stage, and a realistic setting, a
 delay of 2 to 3 days with carriage of about 0.9, lies near the identity.
-The parameters are there for the sensitivity analysis that the roadmap
-calls for. The delay is one value for every clone: at a few days against
-a 60-day mean blood stage (D9), its variance can do little to the
-dynamics.
+The parameters are there for the sensitivity analysis of item S4 of the
+[sensitivity analysis
+considerations](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#sensitivity-analysis-considerations).
+The delay is one value for every clone: at a few days against a 60-day
+mean blood stage (D9), its variance can do little to the dynamics.
 
 **Alternatives considered.** Removing the two parameters: they are the
 knob a sensitivity analysis of gametocyte timing and carriage needs.
@@ -625,7 +612,7 @@ Where the genetics come from: how much a mosquito takes up, what meiosis
 does to it, the genome it happens on, and how relatedness is read back
 out of the recorded genealogy.
 
-### D13 — Uptake and inoculation counts are zero-truncated, and their lambdas are pre-truncation rates
+### D13 Oocyst and sporozoite counts
 
 **Decision.** A successful blood meal forms a zero-truncated
 Poisson(`LAMBDA_OOCYSTS`) number of oocysts, each its own meiosis (D14),
@@ -643,34 +630,35 @@ converts a target mean, and optionally a variance, into the lambda and
 `K` to set. An uptake whose 10,000 gamma-Poisson tries all give 0 draws
 its count exactly, by inversion of the zero-truncated negative binomial.
 
-**Why.** Truncation, not inflation, is the right family: `P_TRANS_HV`
+**Why.** - Truncation, not inflation, is the right family: `P_TRANS_HV`
 and `P_TRANS_VH` already decide whether the event happens, so the zeros
 of a feeding dataset are represented upstream and inflating here would
-count one failure twice. Between-donor gametocytaemia variation is
+count one failure twice. - Between-donor gametocytaemia variation is
 likewise emergent, so `K_OOCYSTS` carries only the residual within-feed
 overdispersion that vivax membrane feeds show (a zero-inflated negative
 binomial describes 96 direct membrane-feeding assays of 22,236
 mosquitoes, Miura et al. 2020); the sampling scheme follows Wong et
-al. (2018). Conditioning away the zeros pulls the realised mean up — λ =
-1 gives 1.58, λ = 2 gives 2.31, and λ = 2 with K = 1 gives 3.0 — so a
+al. (2018). - Conditioning away the zeros pulls the realised mean up — λ
+= 1 gives 1.58, λ = 2 gives 2.31, and λ = 2 with K = 1 gives 3.0 — so a
 lambda cannot be read off a reported mean oocyst count, and the two
 helpers make that conversion explicit instead of leaving it to the
-reader. The exact draw is reached by 37% of uptakes where a positive
+reader. - The exact draw is reached by 37% of uptakes where a positive
 count is one draw in 10,000 (`LAMBDA_OOCYSTS` about 1e-4, at any K) and
-by fewer than one in a million above about 0.003. No study has measured
-how many genotypes a natural bite delivers, so the defaults of 2 are an
-assumption: they let co-transmission happen in every default run, at a
-modest rate, and the roadmap lists both lambdas for sensitivity
-analysis.
+by fewer than one in a million above about 0.003. - No study has
+measured how many genotypes a natural bite delivers, so the defaults of
+2 are an assumption: they let co-transmission happen in every default
+run, at a modest rate, and items S1 and S3 of the [sensitivity analysis
+considerations](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#sensitivity-analysis-considerations)
+list both lambdas for a sweep.
 
-**Alternatives considered.** Settling for a single oocyst when the tries
-run out; it would make the count less dispersed than
+**Alternatives considered.** - Settling for a single oocyst when the
+tries run out; it would make the count less dispersed than
 [`uptake_moments()`](https://shaziaruybal.github.io/malariafwd/reference/uptake_moments.md)
-reports. Drawing the count by inversion wherever a positive count is
+reports. - Drawing the count by inversion wherever a positive count is
 rare; at the smallest `K_OOCYSTS` the model accepts, 0.001, ordinary
 settings already need about 110 tries per positive count, so the exact
-draw would displace the rejection draw where rejection works well. Both
-lambdas at 0 by default, one oocyst per uptake and one genotype per
+draw would displace the rejection draw where rejection works well. -
+Both lambdas at 0 by default, one oocyst per uptake and one genotype per
 bite: co-transmission, and the sibling genotypes it brings into one
 host, would be absent from every default run.
 
@@ -684,7 +672,7 @@ can return, run to the end); `inst/validation/calibrate_nu.R` (the share
 of bites that deliver more than one genotype, at each batch mean it
 tries).
 
-### D14 — An outcrossed oocyst gives a full tetrad by per-chromosome four-strand meiosis, with meiosis I pairing at the centromeres
+### D14 Meiosis
 
 **Decision.** Each oocyst draws two gametes independently and uniformly,
 with replacement, from the host’s gametocyte pool, and outcrosses
@@ -703,39 +691,39 @@ starting parent and keeps that parent’s lineage. A selfed oocyst’s four
 identical products are stored as one object with `spz_weight = 4`, which
 the sampling at a bite corrects for (D13).
 
-**Why.** This is canonical four-strand meiosis without chromatid
+**Why.** - This is canonical four-strand meiosis without chromatid
 interference, and independent uniform gamete draws give both the
 marginal P(outcross) = 1 − Σpᵢ² and the correct pairing P(i,j) ∝ pᵢpⱼ
 (Wong et al. 2018), which rolling outcrossing first and then picking two
-distinct lineages would not. The centromeres are the centres of the
+distinct lineages would not. - The centromeres are the centres of the
 features `PVP01_CEN01`–`PVP01_CEN14` of the PvP01 annotation
 (Sanger/GeneDB, released with Auburn et al. 2016), held as fractions of
 each chromosome so that `GENOME_MODE = "core"` keeps them (D16); the
 split barely depends on where they sit (chromosome midpoints give
 sisters 0.614 and the other pairs 0.193, the annotated positions 0.603
-and 0.198). A sequenced *P. falciparum* tetrad supports the pairing:
+and 0.198). - A sequenced *P. falciparum* tetrad supports the pairing:
 read against the 3D7 centromere annotation, its four products form two
 pairs that carry the same parent at all 13 centromeres that can be read,
 sharing 0.67 of the genome against the other pairs’ 0.17, where the
 model gives 0.60 and 0.20; six further pairs of cells in the same
 study’s sibling groups carry the same parent at every readable
 centromere (Nkhoma et al. 2020, Figure 6 and Data S3; the centromere
-readings are ours, from the published figures). Since IBD and
-relatedness methods are scored against this genealogy as ground truth,
-the shape of same-oocyst sharing is itself a modelling target.
+readings are ours, from the published figures). - IBD methods are tested
+against this genealogy, so the IBD between products of one oocyst must
+be right.
 
-**Alternatives considered.** A random deal of each chromosome’s four
+**Alternatives considered.** - A random deal of each chromosome’s four
 chromatids to the four products, as in the simulator of Wong et
 al. (2018); it drops meiosis I and makes every same-oocyst pair look
-alike, around 1/3 with sd about 0.08, which would flatter the methods
-scored against the model. Pairing the products without centromeres, by a
-deal fixed at each chromosome’s start; it gives sisters 0.50 and the
-other pairs 0.25, so the centromere positions matter. Gene conversion,
-which the same tetrad shows in two tracts (872 bp and 181 kb); one
-tetrad gives no rate to fit. An obligate chiasma per bivalent; no source
-supports one for *P. vivax*, and it would move sisters to about 0.58 and
-the other pairs to about 0.21, about twice the effect of the centromere
-positions.
+alike, around 1/3 with sd about 0.08, which would make the methods
+tested against the model look more accurate than they are. - Pairing the
+products without centromeres, by a deal fixed at each chromosome’s
+start; it gives sisters 0.50 and the other pairs 0.25, so the centromere
+positions matter. - Gene conversion, which the same tetrad shows in two
+tracts (872 bp and 181 kb); one tetrad gives no rate to fit. - An
+obligate chiasma per bivalent; no source supports one for *P. vivax*,
+and it would move sisters to about 0.58 and the other pairs to about
+0.21, about twice the effect of the centromere positions.
 
 **How to check.** `tests/testthat/test-model-invariants.R` runs the
 model’s own `seedTetrad()` for 400 tetrads with a probe at every
@@ -749,7 +737,7 @@ subset. `inst/validation/audit_arg_recombination.R` and
 `inst/validation/audit_arg_junctions.R` check the same machinery in a
 run’s recorded genealogy.
 
-### D15 — The 14 chromosomes are one concatenated linkage group
+### D15 One linkage group
 
 **Decision.** The genome is one SLiM chromosome holding the PvP01
 chromosomes end to end, with the within-chromosome rate along each and r
@@ -782,13 +770,13 @@ chromosome, φ ≈ 0.71); `tests/testthat/test-run.R` (the
 [`chrom_map()`](https://shaziaruybal.github.io/malariafwd/reference/chrom_map.md)
 lengths sum to the genome length the run recorded).
 
-### D16 — GENOME_MODE is a coordinate switch, and one uniform crossover rate serves both modes
+### D16 Genome length and recombination rate
 
 **Decision.** `GENOME_MODE = "full"`, the default, gives the exact PvP01
-chromosome lengths, 24.2 Mb; `"core"` gives 90% of each, a proxy for the
-subtelomere-masked core genome of the MalariaGEN Pv4 release, about 21.8
-Mb. Both modes use one uniform within-chromosome crossover rate of
-7.4e-7 per bp. `RECOMB_RATE` overrides that rate for sensitivity
+chromosome lengths, 24.2 Mb; `"core"` gives 90% of each, a placeholder
+for the subtelomere-masked core genome of the MalariaGEN Pv4 release,
+about 21.8 Mb. Both modes use one uniform within-chromosome crossover
+rate of 7.4e-7 per bp. `RECOMB_RATE` overrides that rate for sensitivity
 analysis, and `CHROMOSOMES` chooses which of the 14 chromosomes to
 simulate.
 
@@ -798,23 +786,21 @@ comparable published vivax genome-wide map; the genome-wide figure (9.6
 kb/cM) is higher only because it averages in hyper-recombinogenic
 subtelomeres, which a uniform map does not place spatially, so spreading
 it everywhere would overstate recombination exactly where the analysable
-genome and the IBD signal lie. `"full"` is the default because the
-genome carries no mutation and all genetics come from exact recorded
-ancestry (D17): subtelomere masking exists in real data because those
-regions are hard to genotype and align, which a simulation with exact
-ancestry is not subject to, so the complete physical scaffold is the
-honest representation and `"core"` is for deliberately mimicking a
-masked panel. One rate for both modes leaves them directly comparable,
-differing only in extent, so the coordinate choice can be isolated: full
-gives about 17.9 Morgans of within-chromosome map, core about 16.1.
+genome and the IBD signal lie. `"full"` is the default. Real data mask
+the subtelomeres because they are hard to genotype and align, but the
+model records ancestry exactly (D17), so it has no such problem. Use
+`"core"` to mimic a panel that masks them. One rate for both modes
+leaves them directly comparable, differing only in extent, so the
+coordinate choice can be isolated: full gives about 17.9 Morgans of
+within-chromosome map, core about 16.1.
 
-**Alternatives considered.** Masking the subtelomeres by default — it
-imports a genotyping limitation the simulator does not have. A rate per
-mode, each the self-consistent uniform rate that reproduces its own
-extent’s empirical map length — it confounds extent with recombination
-and leaves the two modes incomparable. The exact Pv4 core-region
-coordinates in place of the proxy — they are not shipped with the
-package, and the proxy affects only the mode that is not the default.
+**Alternatives considered.** Masking the subtelomeres by default: it
+would add a genotyping limitation the model does not have. A rate per
+mode, each the uniform rate that reproduces its own extent’s empirical
+map length: it confounds extent with recombination and leaves the two
+modes incomparable. The exact Pv4 core-region coordinates in place of
+the 90% placeholder: they are not shipped with the package, and the
+placeholder affects only the mode that is not the default.
 
 **How to check.** `tests/testthat/test-params.R` (only `"full"` and
 `"core"` are accepted, whatever the spelling);
@@ -822,7 +808,7 @@ package, and the proxy affects only the mode that is not the default.
 `tests/testthat/test-model-invariants.R` (`"core"` and a `CHROMOSOMES`
 subset place each centromere at the same fraction of its chromosome).
 
-### D17 — The genome carries no mutation, so relatedness is identity by descent read from a forest
+### D17 No mutation
 
 **Decision.** The mutation rate is 0 and all genetics come from the
 recorded genealogy. Every founder template and every import is an
@@ -872,7 +858,7 @@ and IBD checks of `inst/validation/audit_events_and_ibd.R` (the
 genealogy is a forest, relapse-to-origin IBD is exactly 1, distinct
 founder lineages are unrelated).
 
-### D18 — An IBD segment is a maximal stretch from one common ancestor, cut at the chromosome junctions
+### D18 IBD segments
 
 **Decision.** A segment is a maximal stretch over which two genomes
 descend from one common ancestor genome, cut at each chromosome
@@ -911,7 +897,7 @@ of genomes and from both functions; no segment across a junction or
 below `min_span`; the segments adding up to each pair’s IBD; one schema
 for every pair; a genome with itself; pairs counted from 1.
 
-### D19 — IBD comes back as a pedigree-keyed object, and an id the tree sequence does not hold reads NA
+### D19 The IBD object
 
 **Decision.**
 [`ibd_pairs()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
@@ -952,7 +938,7 @@ ancestors and ages; ids not in the tree sequence; a run with no
 parasite) and the IBD checks of
 `inst/validation/audit_events_and_ibd.R`.
 
-### D20 — Marker genotypes are painted on the root genomes from a panel’s allele frequencies
+### D20 Marker genotypes
 
 **Decision.**
 [`simulate_genotypes()`](https://shaziaruybal.github.io/malariafwd/reference/simulate_genotypes.md)
@@ -1005,10 +991,10 @@ each audit run.
 ## Hypnozoites, relapse and the reservoir
 
 The reservoir the model exists for: how a bite seeds hypnozoites, how
-they wake or die, and how relapse is counted once a relapse can hide
-inside an infection already there.
+they reactivate or die, and how relapse is counted once a relapse can
+hide inside an infection already there.
 
-### D21 — A bite seeds one geometric hypnozoite batch, split over the genotypes it delivers, at a fitted mean
+### D21 Hypnozoite batch size
 
 **Decision.** Each genotype a bite delivers gives a blood-stage primary
 with probability `P_PRIMARY` (1 by default). Independently, the bite
@@ -1020,10 +1006,10 @@ above 0 lays down a batch that is a clone of it, as its primary is, so
 the two are IBD 1. A genotype can give both, either or neither, and one
 that seeds only hypnozoites makes no case (D29). An import draws its
 primary and its batch the same way (D38); founder hosts start with a
-blood-stage clone and no batch. The mean ships at 3, the value fitted at
-moderate transmission to four calibration targets, which section 13 of
-the model description gives with their sources; the fit counts every
-relapse, masked ones included (D26).
+blood-stage clone and no batch. The mean ships at 3, which sits inside
+four calibration targets at moderate transmission, as section 13 of the
+model description gives them with their sources; that reading counts
+every relapse, masked ones included (D26).
 [`?vivax_params`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md)
 says the 40-host defaults are an illustrative preview, not a calibrated
 setting, and that the mean should be re-fitted when transmission or
@@ -1034,12 +1020,13 @@ per bite, and their base model treats a primary as certain given a
 successful inoculation, hence `P_PRIMARY = 1`. Drawing the batch once
 per bite and splitting it keeps ν that quantity and keeps
 co-transmission from inflating the reservoir. A default should be the
-value the documentation and its figures use, and the one the fit
-supports.
+value the documentation and its figures use, and one the targets
+support.
 
-**Alternatives considered.** A placeholder default apart from the fitted
-value was considered: no documented figure uses one, and the fit does
-not support it.
+**Alternatives considered.** A default other than 3: ν = 2.5 and 3.5
+also sit inside all four targets on every seed, so the comparison does
+not single out one value; 3 is the middle of the three, and the figures
+in the documentation all use it.
 
 **How to check.** `inst/validation/calibrate_nu.R` repeats the fit and
 checks that the shipped value sits inside all four targets;
@@ -1051,7 +1038,7 @@ for bites and imports alike; `inst/validation/check_parameters.R` checks
 that a batch mean of 0 gives no relapse and that the batch boost
 enlarges the reservoir.
 
-### D22 — Activation and death are competing daily risks per hypnozoite, clamped so a boost stays valid
+### D22 Hypnozoite activation and death
 
 **Decision.** Each day a batch not in latency (D25) draws its
 activations, Binomial(`batch_count`, α), and then its deaths among the
@@ -1084,22 +1071,22 @@ clamp, to the end, every batch resolving on its first dormant day;
 which the model clamps; `inst/validation/check_parameters.R` checks that
 an activation boost raises the relapse fraction.
 
-### D23 — One relapse per activation event, clonal to the batch it woke from
+### D23 One relapse per activation
 
 **Decision.** However many of a batch’s hypnozoites activate on one day,
 they seed one blood-stage genome, cloned from the batch, so
 relapse-to-origin IBD is exactly 1. The batch loses all of them; the one
 `hypnozoite_activation` row names the batch in `parent1_pedigree_id` and
 carries the count in `n_hypnozoites`, and one detection draw
-(`P_DETECT_RELAPSE`) and at most one course follow. Batches that wake on
-the same day give a relapse each, and in one host those relapses are
-clones of one episode (D46). Relapses therefore grow less than in
-proportion to the batch mean: a larger batch has more hypnozoites waking
-together.
+(`P_DETECT_RELAPSE`) and at most one course follow. Batches that
+reactivate on the same day give a relapse each, and in one host those
+relapses are clones of one episode (D46). Relapses therefore grow less
+than in proportion to the batch mean: a larger batch has more
+hypnozoites waking together.
 
 **Why.** The hypnozoites of a batch come from one inoculation and are
-genetically identical, so those that wake together are one recurrent
-infection.
+genetically identical, so those that reactivate together are one
+recurrent infection.
 
 **Alternatives considered.** A genome for each activating hypnozoite was
 considered: it would over-count relapses, keep the lineage in the blood
@@ -1115,29 +1102,26 @@ it; `tests/testthat/test-model-invariants.R` checks that a batch’s
 activations and deaths, counted in hypnozoites, never exceed what it
 held.
 
-### D24 — A hypnozoite batch empties only by activation and death
+### D24 No age limit on a batch
 
-**Decision.** No cap clears a batch by its age: outside radical cure, by
-a case course (D31) or an MDA round (D35), a batch ends when activation
-and death have taken its last hypnozoite. `MU_HYPNOZOITE` must be above
-0, in
+**Decision.** A batch ends when activation and death have taken its last
+hypnozoite, or when radical cure, by a case course (D31) or an MDA round
+(D35), clears it. `MU_HYPNOZOITE` must be above 0, in
 [`vivax_params()`](https://shaziaruybal.github.io/malariafwd/reference/vivax_params.md)
-and in the model itself, so every batch ends. A batch that runs out in
-`reproduction()` has its own count set to 0 and is killed by the cleanup
-at the top of the same day’s `early()`, since `killIndividuals()` cannot
-run in `reproduction()`; one emptied by radical cure, which runs later
-in `early()`, goes at the next day’s cleanup and is skipped until then.
-The mark sits on the batch itself rather than in a global list, which
-avoids the Eidos scoping trap of the model’s implementation notes.
+and in the model itself, so every batch ends. A batch that runs out
+during the day is removed the same day; one emptied by radical cure is
+removed the next day and cannot relapse in between. The [notes for
+developers](https://github.com/shaziaruybal/malariafwd/blob/main/IMPLEMENTATION_NOTES.md)
+say how the model script removes them.
 
 **Why.** White et al. (2014) give hypnozoites an exponential residence
 with no cap. A finite lifespan belongs in the daily death probability,
 not in a cutoff, which would clear whole batches at exactly the cap age
 and cut the long late-relapse tail the model is built to carry.
 
-**Alternatives considered.** An age cap kept as a silent safety net was
-considered: wherever it binds it bends exactly that tail, and
-`MU_HYPNOZOITE > 0` already ends every batch.
+**Alternatives considered.** An age cap as a safety net: wherever it
+binds it bends exactly that tail, and `MU_HYPNOZOITE > 0` already ends
+every batch.
 
 **How to check.** `tests/testthat/test-model-invariants.R`,
 `inst/validation/audit_events_and_ibd.R` and
@@ -1148,7 +1132,7 @@ equal the final reservoir in `state.tsv`;
 `tests/testthat/test-param-dictionary.R` and
 `tests/testthat/test-slim.R` refuse `MU_HYPNOZOITE = 0`.
 
-### D25 — Latent hypnozoites die, and a batch moves through latency as one unit
+### D25 Temperate latency
 
 **Decision.** With `K_LATENCY` = k above 0, every new batch starts k
 latency stages away from activation. Each latent day it first loses
@@ -1177,7 +1161,7 @@ refuses `DELTA_LATENCY = 0` at `K_LATENCY = 1`, and
 `inst/validation/check_parameters.R` checks that temperate latency
 delays each batch’s first relapse.
 
-### D26 — A relapse into a patent clone of its own lineage is counted like any other, and flagged
+### D26 Masked relapses
 
 **Decision.** A relapse can begin while a patent clone of its own
 lineage is in the host, most often the primary of the same bite or an
@@ -1199,12 +1183,12 @@ and passes over them in
 on earlier days (one that ends that day counts), so a relapse that
 starts on the same day as another clone of its lineage, from another
 batch waking, a recrudescence or a bite, is not flagged for that clone:
-two batches of one lineage that wake together, with no earlier clone of
-it in the host, are both 0.
+two batches of one lineage that reactivate on the same day, with no
+earlier clone of it in the host, are both 0.
 
 **Why.** A study that genotypes the host would see only the infection
-already there, not a recurrence, while hypnozoites did wake and the
-model’s observation layer can report the relapse; which count an
+already there, not a recurrence, while hypnozoites did reactivate and
+the model’s observation layer can report the relapse; which count an
 analysis needs depends on its question, and the flag gives it both.
 
 **Alternatives considered.** Merging such an activation into the clone
@@ -1220,7 +1204,7 @@ column of
 [`summarise_run()`](https://shaziaruybal.github.io/malariafwd/reference/summarise_run.md)
 and changes no other column.
 
-### D27 — Time to first relapse is measured per hypnozoite batch
+### D27 Time to first relapse
 
 **Decision.**
 [`time_to_relapse()`](https://shaziaruybal.github.io/malariafwd/reference/time_to_relapse.md)
@@ -1258,7 +1242,7 @@ liver-stage row that names a genome takes hypnozoites out of its batch.
 `inst/validation/check_parameters.R` checks that temperate latency
 delays each batch’s first relapse.
 
-### D28 — The relapse rate is per person-year at risk, and the relapse fraction has two readings
+### D28 Relapse rate and relapse fraction
 
 **Decision.**
 [`summarise_run()`](https://shaziaruybal.github.io/malariafwd/reference/summarise_run.md)
@@ -1315,7 +1299,7 @@ The observation layer and the drugs: what a surveillance system sees,
 what a course does to a host and its reservoir, what survives one, and
 what a mass round reaches that a case course cannot.
 
-### D29 — Detection is drawn once per bite, import, relapse or recrudescence, and an infection with no blood stage is no case
+### D29 Detection
 
 **Decision.** Whether a case is reported is drawn once per bite, for
 every genotype the bite delivers, at `P_DETECT_PRIMARY`; once per
@@ -1355,7 +1339,7 @@ the observed line list, and at the defaults every case is reported.
 `tests/testthat/test-windows.R`:
 `force_of_infection(detected_only = TRUE)` counts the reported cases.
 
-### D30 — Case management has its own window, separate from vector control
+### D30 Treatment window
 
 **Decision.** `TREATMENT_START` and `TREATMENT_END` bound case
 management: a case detected on days `TREATMENT_START` to
@@ -1395,7 +1379,7 @@ than a late one, by preventing the cases it would treat.
 alone gives none. `tests/testthat/test-slim.R`: a run started directly
 with SLiM refuses a coverage against a closed window too.
 
-### D31 — Treatment is decided where the case arises and applied to the host later; radical cure is nested inside it
+### D31 Treatment and radical cure
 
 **Decision.** `decideTreatment()` runs where a detected case arises, at
 a bite, an import, a relapse or a recrudescence. Inside the treatment
@@ -1454,7 +1438,7 @@ take hypnozoites out of the batches they name.
 reservoir, a weaker one leaves a bigger reservoir, and blood-stage
 treatment lowers prevalence.
 
-### D32 — A course lands at least a day after its case, and the treatment and recrudescence delays follow the 1/D rule
+### D32 Treatment delay
 
 **Decision.** A course is scheduled `1 + rgeom(1, 1/TREATMENT_DELAY)`
 days after its case: each day after the case it arrives with probability
@@ -1493,27 +1477,27 @@ inflate. `tests/testthat/test-params.R` and
 above 10^6 are refused. `tests/testthat/test-slim.R`: a run started
 directly with SLiM refuses values below 1 or infinite.
 
-### D33 — A recrudescence mints a new genome clonal to its holder, and is a case but not an acquisition
+### D33 Recrudescence
 
 **Decision.** A clone that survives a course carries on at full density
 (`bloodcure_persist`) or, with probability `P_RECRUD_GIVEN_FAIL`, is
 suppressed below patency (`bloodcure_subpatent`, which ends its patent
-span). A suppressed clone, a holder, is not patent: it is out of
-`moi_active` (`state.tsv` counts it in `moi_subpatent`), cannot be
-detected, and no later case course reaches it. It is present, counting
-toward `MAX_MOI`, and transmissible: the bite loop asks whether a host
-is infectious, not whether it is patent, and a holder joins the
-gametocyte pool a feeding mosquito draws from with probability
-`SUBPATENT_INFECTIVITY`, 0.15 by default. A holder does not clear
-naturally. After its delay (D34) it re-expands as a `recrudescence`: a
-new genome cloned from the holder in `reproduction()`, with a pedigree
-id of its own and its own place in the tree sequence, dated at the
-recurrence, while the holder itself is removed in that day’s `early()`,
-before the courses and clearance. The new genome carries the holder’s
+span). A suppressed clone is not patent: it is out of `moi_active`
+(`state.tsv` counts it in `moi_subpatent`), cannot be detected, and no
+later case course reaches it. It is present, counting toward `MAX_MOI`,
+and transmissible: the bite loop asks whether a host is infectious, not
+whether it is patent, and a suppressed clone joins the gametocyte pool a
+feeding mosquito draws from with probability `SUBPATENT_INFECTIVITY`,
+0.15 by default. A suppressed clone does not clear naturally. After its
+delay (D34) it re-expands as a `recrudescence`: a new genome cloned from
+the suppressed clone in `reproduction()`, with a pedigree id of its own
+and its own place in the tree sequence, dated at the recurrence, while
+the suppressed clone itself is removed in that day’s `early()`, before
+the courses and clearance. The new genome carries the suppressed clone’s
 lineage, and its row gives -1 for `inoculation_id` and `oocyst_id` and
-names the holder in `parent1_pedigree_id`. A recrudescence is a case,
-detected at `P_DETECT_RECRUD` and treated like any other (D29, D31), and
-the fourth origin of
+names the suppressed clone in `parent1_pedigree_id`. A recrudescence is
+a case, detected at `P_DETECT_RECRUD` and treated like any other (D29,
+D31), and the fourth origin of
 [`classify_cases()`](https://shaziaruybal.github.io/malariafwd/reference/classify_cases.md),
 so it counts in case counts, incidence and host timelines. It is not an
 acquisition (`is_acquisition = FALSE`), so FOI leaves it out, and the
@@ -1521,63 +1505,69 @@ metrics that have both readings, molFOB, the relapse fraction and Rc,
 report both, by unit (D28, D50, D53). `P_RECRUD_GIVEN_FAIL` defaults to
 0, so a default run has no recrudescence.
 
-**Why.** A recurrence has three causes, relapse, reinfection and
-recrudescence (Taylor et al. 2019), and the model represents all three.
-Minting gives every case a genome of its own: the recurrence’s genome is
-dated at the recurrence rather than at the original inoculation, and its
-IBD of 1 to the earlier episode is a measurement between two genomes,
-not a genome paired with itself. Because the new genome inherits the
-lineage, removing the holder and adding it leaves MOI, prevalence, COI
-and the reservoir exactly as they are. Patency, infectiousness and
-presence are counted apart because a holder separates them: counted as
+**Why.** - A recurrence has three causes, relapse, reinfection and
+recrudescence (Taylor et al. 2019), and the model represents all
+three. - Creating a new genome gives every case a genome of its own: the
+recurrence’s genome is dated at the recurrence rather than at the
+original inoculation, and its IBD of 1 to the earlier episode is a
+measurement between two genomes, not a genome paired with itself. -
+Because the new genome inherits the lineage, removing the suppressed
+clone and adding the new genome leaves MOI, prevalence, COI and the
+reservoir exactly as they are. - Patency, infectiousness and presence
+are counted apart because a suppressed clone separates them: counted as
 patent it would make an episode no one can see, and a patent count in
 the bite loop would silently block the transmission
 `SUBPATENT_INFECTIVITY` permits. The mosquito-feeding studies Koepfli et
 al. (2021) compile put submicroscopic carriers at 0.10–0.20 of the
 infectivity of microscopy-positive ones, so neither 0 nor 1 is
-defensible. With natural clearance off while subpatent, every holder
-recrudesces unless an MDA round clears it (D35), so without MDA
-`P_RECRUD_GIVEN_FAIL` is exactly P(recrudescence \| the course failed),
-comparable with the failure rate of a therapeutic-efficacy study. No new
-parasite enters the host, so a recrudescence is no acquisition; a field
-molFOB, which compares genotypes between visits, often counts it as a
-new clone, because the clone is undetectable at the earlier visit, and
-the gap between the two readings estimates that bias. Its ids are -1
-because a recrudescence is no bite, and inherited ones would put it in
-another case’s co-transmission group. The default of 0 matches
-recrudescence at 0.2–0.3% of recurrences after chloroquine or artesunate
-(Taylor et al. 2019, n = 1441); the state matters in a
-chloroquine-resistant setting.
+defensible. - With natural clearance off while subpatent, every
+suppressed clone recrudesces unless an MDA round clears it (D35), so
+without MDA `P_RECRUD_GIVEN_FAIL` is exactly P(recrudescence \| the
+course failed), comparable with the failure rate of a
+therapeutic-efficacy study. - No new parasite enters the host, so a
+recrudescence is no acquisition; a field molFOB, which compares
+genotypes between visits, often counts it as a new clone, because the
+clone is undetectable at the earlier visit, and the gap between the two
+readings estimates that bias. - Its ids are -1 because a recrudescence
+is no bite, and inherited ones would put it in another case’s
+co-transmission group. - The default of 0 matches recrudescence at
+0.2–0.3% of recurrences after chloroquine or artesunate (Taylor et
+al. 2019, n = 1441); the state matters in a chloroquine-resistant
+setting.
 
-**Alternatives considered.** Reusing the holder’s individual: two onsets
-would share one pedigree id, against the rule that creation events mint
-unique ids, and the recurrence’s onward transmission could not be told
-from the earlier infection’s. Re-dating the holder’s node at the
-recurrence: a node keeps the time its genome is made. Minting without
-removing the holder: one failed course would recrudesce again and again.
+**Alternatives considered.** - Reusing the suppressed clone’s
+individual: two onsets would share one pedigree id, against the rule
+that creation events give unique ids, and the recurrence’s onward
+transmission could not be told from the earlier infection’s. - Re-dating
+the suppressed clone’s node at the recurrence: a node keeps the time its
+genome is made. - Creating the new genome without removing the
+suppressed clone: one failed course would recrudesce again and again.
 
 **How to check.** `tests/testthat/test-treatment.R`: at
 `P_RECRUD_GIVEN_FAIL = 0` nothing is suppressed; at 1 every failure
-suppresses, and each recrudescence has an id of its own, a holder as its
-parent, -1 ids and a later day than its suppression, is a case of its
-own origin and no acquisition, and nothing clears twice; a recrudescence
-is IBD 1 to its holder at a TMRCA of 0, in the holder’s lineage.
-`inst/validation/audit_events_and_ibd.R`, on its configuration with
-recrudescence: creation events mint unique pedigree ids, every clearance
-matches an onset, and none repeats. `tests/testthat/test-run.R`: a
-holder counts toward `MAX_MOI` even at `SUBPATENT_INFECTIVITY = 0`.
+suppresses, and each recrudescence has an id of its own, a suppressed
+clone as its parent, -1 ids and a later day than its suppression, is a
+case of its own origin and no acquisition, and nothing clears twice; a
+recrudescence is IBD 1 to the suppressed clone at a TMRCA of 0, in its
+lineage. `inst/validation/audit_events_and_ibd.R`, on its configuration
+with recrudescence: creation events give unique pedigree ids, every
+clearance matches an onset, and none repeats.
+`tests/testthat/test-run.R`: a suppressed clone counts toward `MAX_MOI`
+even at `SUBPATENT_INFECTIVITY = 0`.
 
-### D34 — The recrudescence delay is geometric with a mean of 10.5 days, selectable, and a literature assumption
+### D34 Recrudescence delay
 
-**Decision.** Each day after its suppression a holder re-expands with
+**Decision.** Each day after it was suppressed, a clone re-expands with
 probability 1/`MEAN_RECRUD_DELAY`, so the delay is at least one day with
 that mean, 10.5 days by default: a median of 7 days, and about 94%
 within day 28. `RECRUD_DELAY_DIST` sets the shape: `"geometric"`, the
 default; `"poisson"`, 1 + Poisson(D − 1) with mean D, a tight-window
 sensitivity arm; or `"fixed"`, round(D) days with halves rounded up, 11
 at 10.5. Every shape is at least one day. 10.5 days is a literature
-assumption, pending parameterisation, which the roadmap lists for
-sensitivity analysis.
+assumption, pending parameterisation; item S10 of the [sensitivity
+analysis
+considerations](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#sensitivity-analysis-considerations)
+lists it for a sweep.
 
 **Why.** The only published fit for this quantity models the time to
 recrudescence as exponential (Taylor et al. 2019), and the ceiling of an
@@ -1607,7 +1597,7 @@ or above 10^6 days, and a shape outside the three, are refused.
 `tests/testthat/test-slim.R`: a run started directly with SLiM refuses a
 mean below 1 or infinite, and runs each shape.
 
-### D35 — MDA is one round of the same course, drawn per host, and reaches the clones a case course cannot
+### D35 Mass drug administration
 
 **Decision.** `MDA_TICK` gives one round of mass drug administration
 through the same `applyTreatment()` as case management: blood-stage
@@ -1624,15 +1614,15 @@ hosts. The round comes in `early()`, after the day’s natural clearance
 and before its imports, and the treatment window does not gate it.
 Because it waits for no symptoms, it reaches two kinds of clone a case
 course does not: a clone that became patent earlier the same day, and a
-holder (D33), which it clears with probability 1 −
-`P_BLOODCURE_SURVIVAL`, cancelling its recrudescence. A cleared holder
-is logged as `mda_subpatent_clear`, which ends no episode, since its
-patent span ends at its suppression; a holder that survives keeps its
-schedule and is not suppressed again. A patent clone that survives the
-round persists or is suppressed as under a case course. `MDA_TICK = 1`
-is refused when a founder host carries a copy of another founder’s
-genome (D40): a day-1 round could clear the template before the copy is
-made.
+suppressed clone (D33), which it clears with probability 1 −
+`P_BLOODCURE_SURVIVAL`, cancelling its recrudescence. A suppressed clone
+that it clears is logged as `mda_subpatent_clear`, which ends no
+episode, since its patent span ends at its suppression; a suppressed
+clone that survives keeps its schedule and is not suppressed again. A
+patent clone that survives the round persists or is suppressed as under
+a case course. `MDA_TICK = 1` is refused when a founder host carries a
+copy of another founder’s genome (D40): a day-1 round could clear the
+template before the copy is made.
 
 **Why.** One course for both paths means the two cannot diverge.
 Coverage is the whole policy question for MDA, what separates a feasible
@@ -1640,18 +1630,19 @@ campaign from an idealised one; without it an imperfect campaign could
 only be mimicked through efficacy, which confounds the two. Neither
 filter a case course keeps has its reason under MDA, which is given to
 everyone, symptoms or not: the one-day rule stands for the delay from
-patency to symptoms and care (D32), and the holder rule for a course
-prescribed for a case other than the holder’s. Drugs taken on the day a
-clone reaches the blood act on it too.
+patency to symptoms and care (D32), and the rule that a case course does
+not reach a suppressed clone stands for a course prescribed for a case
+other than the one that clone caused. Drugs taken on the day a clone
+reaches the blood act on it too.
 
-**Alternatives considered.** A round blind to holders: it would leave
-the very reservoir it exists to clear. Drawing a surviving holder’s
-suppression again: it would reset the holder’s schedule and log a second
-end to a patent span that has already ended.
+**Alternatives considered.** A round blind to suppressed clones: it
+would leave the very reservoir it exists to clear. Suppressing a
+surviving suppressed clone again: it would reset its schedule and log a
+second end to a patent span that has already ended.
 
 **How to check.** `tests/testthat/test-treatment.R`: at a round, each
-holder is cleared (`mda_subpatent_clear`, never to recrudesce) or left
-on its schedule with no row that day, a clone the round has just
+suppressed clone is cleared (`mda_subpatent_clear`, never to recrudesce)
+or left on its schedule with no row that day, a clone the round has just
 suppressed is not drawn again, and nothing clears twice; with
 `P_BLOODCURE_SURVIVAL = 0`, a day-2 round clears every founder copy
 seeded that morning and leaves no blood-stage clone, and the host
@@ -1667,7 +1658,7 @@ What comes from outside and what scales it: the season, local vector
 control, the three import routes, and the two ways a case can be called
 imported.
 
-### D36 — The seasonal factor peaks on the day its parameter names, and scales biting and the Poisson import rate
+### D36 Seasonality
 
 **Decision.** On day t of the run a mosquito bites with probability
 `BITING_RATE` × max(0, 1 + `SEASONAL_AMP` cos(2π(t −
@@ -1682,12 +1673,13 @@ year, a legitimate edge value that runs (D42). The same factor
 multiplies the Poisson import rate, `IMPORT_RATE_PER_TICK`; the pulse
 and the daily count take none (D37).
 
-**Why.** A parameter should mean what it says. With a sine in place of
-the cosine the peak would fall about 91 days, a quarter of a year, after
-`SEASONAL_PHASE`, and anyone setting it to a real transmission-season
-day would be a quarter of a year out. The import rate follows the season
-because travel, or transmission where the travellers pick up their
-infections, can follow the same season as local biting.
+**Why.** `SEASONAL_PHASE` is then the day of the peak, which is what a
+user sets it from. The import rate follows the season because travel, or
+transmission where the travellers pick up their infections, can follow
+the same season as local biting.
+
+**Alternatives considered.** A sine curve: the peak would fall about 91
+days, a quarter of a year, after `SEASONAL_PHASE`.
 
 **How to check.** `tests/testthat/test-params.R` and
 `tests/testthat/test-param-dictionary.R`:
@@ -1699,7 +1691,7 @@ a negative `SEASONAL_AMP`, as the model does in a run started directly
 (`tests/testthat/test-slim.R`); `tests/testthat/test-edge-values.R`: an
 amplitude of 1.5 runs to its last day.
 
-### D37 — Vector control scales biting only
+### D37 Vector control
 
 **Decision.** On days `INTERVENTION_START` to `INTERVENTION_END` − 1 the
 daily biting probability is multiplied by 1 − `INTERVENTION_EFFICACY`,
@@ -1734,66 +1726,51 @@ keep arriving, opening the window gives no course, and
 warns at its full value under 90% vector control;
 `inst/validation/check_parameters.R`: vector control lowers prevalence.
 
-### D38 — An import is minted in a scratch subpopulation in early(), and its second compartment is cloned the next day
+### D38 Import timing
 
-**Decision.** Imports arrive in `early()`. Each import’s outcomes, the
-same as a bite’s, are rolled before any genome exists: a blood-stage
-primary with probability `P_PRIMARY` and a hypnozoite batch of geometric
-size with a bite’s mean; an import that takes in neither is logged as
-`vh_inoculation_import_no_take` and mints nothing. The day’s imports
-that take are minted together in one scratch subpopulation with
-`addSubpop()`, moved into their hosts with `takeMigrants()`, and the
-scratch subpopulation is removed in the same callback. The migrated
-genome becomes whichever compartment the import made, so an import that
-makes only hypnozoites arrives as its batch and is no case (D29). An
-import that takes in both queues its batch, which the next day’s
-`reproduction()` clones from the primary and logs under the same
-`inoculation_id`. Both rows log `parent1_pedigree_id` as -1, while the
-tree sequence records the primary as the batch’s parent. An imported
-case is detected and decided for treatment on arrival like any other
-(D31), and its course lands no earlier than the next day’s `early()`
-(D32), after the batch is cloned, so a radical cure given for it reaches
-that batch. In the tree sequence the migrated genome’s node keeps the
-scratch subpopulation as its population, so a node’s population does not
-name an import’s host; nothing in the package reads node populations.
+**Decision.** Imports arrive in `early()`. An import’s outcomes are the
+same as a bite’s (a primary, a batch, or both), and they are drawn
+before any genome is created; an import that takes in neither is logged
+as `vh_inoculation_import_no_take`, and one that makes only hypnozoites
+arrives as its batch and is not a case (D29). An import that takes in
+both gets its batch the next day, as a clone of the primary, logged
+under the same `inoculation_id`. Both rows give -1 as
+`parent1_pedigree_id`, while the tree sequence records the primary as
+the batch’s parent. Section 2.1 of the model description gives the
+steps, and the [notes for
+developers](https://github.com/shaziaruybal/malariafwd/blob/main/IMPLEMENTATION_NOTES.md)
+how the model script does them.
 
-**Why.** SLiM calls `reproduction()` once for each existing individual,
-so with no parasite alive it never runs: an import seeded there could
-never reach an empty parasite population or re-seed a run that reached
-elimination. Outside `reproduction()`, `addSubpop()` is the only way to
-mint a genome, the idiom that also mints the founder lineages on day 1,
-and `takeMigrants()` keeps the pedigree id, the tag and every stored
-value. SLiM refuses to clone a genome minted the same day, and two
-genomes minted by `addSubpop()` are unrelated roots, so a clone on the
-next day is the only way to make an import’s batch IBD 1 to its primary:
-one inoculation delivers one sporozoite population, and a relapse of an
-imported infection is then clonal to the infection that caused it, as a
-local relapse is. Rolling the outcomes first leaves no genome with
-nowhere to go. The logged parent stays -1 because nothing inside the
-simulation is an import’s parent, and `inoculation_id` and `lineage_id`
-already say that the two rows are one inoculation; logging the primary
-as the batch’s parent would let anyone reconstructing transmission from
-the event log infer a blood-to-liver transmission within the host that
-never happened.
+**Why.** - An import must be able to reach a population with no parasite
+left, to re-seed a run that reached elimination, and the bite step,
+`reproduction()`, does not run on a day with no parasite. - Drawing the
+outcomes first means no genome is created without a compartment to go
+to. - The batch must be IBD 1 to its primary: one inoculation delivers
+one sporozoite population, so a relapse of an imported infection is
+clonal to the infection that caused it, as a local relapse is. SLiM
+cannot clone a genome on the day it is created, so the batch waits a
+day. - An imported case is detected and treated like any other (D31).
+Its course arrives no earlier than the next day (D32), after the batch
+exists, so a radical cure given for it reaches that batch. - The event
+log names no parent because nothing inside the simulation is an import’s
+parent. Naming the primary as the batch’s parent would suggest a
+transmission from blood to liver within the host that never happened;
+`inoculation_id` and `lineage_id` already link the two rows.
 
-**Alternatives considered.** A permanent sentinel individual that keeps
-`reproduction()` running in an empty population: alive at the end of
-every run, it would be a tree-sequence sample with a pedigree id in
-every all-samples analysis, and would need guards through the model’s
-busiest callback. A transient inoculum genome cloned into both
-compartments, which would give an import the sibling topology of a local
-bite: it costs a one-day delay on every imported blood-stage infection
-and an extra individual, for a topology that a structured source
-population (D39) gives as a by-product.
+**Alternatives considered.** - A permanent placeholder individual that
+keeps the bite step running in an empty population. It would be in the
+tree sequence at the end of every run, with a pedigree id, in every
+analysis of all samples, and would need guards in the model’s busiest
+step. - A short-lived inoculum genome cloned into both compartments,
+which would give an import the sibling topology of a local bite. It
+would delay every imported blood-stage infection by a day, for a
+topology that a structured source population (D39) would give anyway.
 
-**How to check.** `tests/testthat/test-model-invariants.R`: an
-inoculation’s primary and its batch are IBD 1 in the tree sequence,
-imports included; `inst/validation/audit_events_and_ibd.R`: each
-`inoculation_id` is one host, a local inoculation’s rows share a day,
-and an import’s span at most one; `tests/testthat/test-run.R`, among
-others, runs founder-free populations seeded only by imports.
+**How to check.** `tests/testthat/test-model-invariants.R`,
+`inst/validation/audit_events_and_ibd.R` and
+`tests/testthat/test-run.R`.
 
-### D39 — Imported genotypes are unrelated founders
+### D39 Imported genotypes
 
 **Decision.** Every import enters as a root of the genealogy, with no
 ancestry: the limit of an infinitely large, infinitely diverse source
@@ -1810,22 +1787,23 @@ structured source would add the source’s diversity as a calibration axis
 and change what an import is. The cost is stated rather than left
 implicit: imports are maximally distinguishable by construction, so any
 result on how identifiable imported cases are is an upper bound,
-conditional on this assumption. The README’s limitations and sections 8,
-11 and 15 of the model description say so.
+conditional on this assumption. The README’s limitations and sections 8
+and 11 of the model description say so.
 
 **Alternatives considered.** A structured source deme with migration,
 the population-genetics convention for immigration, under which imported
 genomes carry real ancestry and coalesce with one another in the source:
-a planned extension (the roadmap). Under it an import’s inoculum would
-be a real genome, so its two compartments would be siblings cloned from
-it, as a local bite’s are, in place of the primary-to-batch clone of
-D38.
+a planned extension (see the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
+Under it an import’s inoculum would be a real genome, so its two
+compartments would be siblings cloned from it, as a local bite’s are, in
+place of the primary-to-batch clone of D38.
 
 **How to check.** `tests/testthat/test-genotypes.R`: the root genomes
 are the founder templates and the imports, and distinct root genomes
 share no IBD segment.
 
-### D40 — Imports land in uniformly random hosts under the bite’s gate, at most one a host a day
+### D40 Import placement
 
 **Decision.** A day’s imports go to distinct hosts drawn uniformly at
 random, as bites do, so an import can land in a host that already
@@ -1870,7 +1848,7 @@ one a host, with the warning; a day-1 pulse keeps the founders.
 run started directly (`tests/testthat/test-slim.R`), and a day’s counts
 above `N_HOSTS`, or a rate that often draws more, warn.
 
-### D41 — An import class comes from the true chain, and a travel rule is scored against it
+### D41 Import classes
 
 **Decision.**
 [`classify_chain()`](https://shaziaruybal.github.io/malariafwd/reference/classify_chain.md)
@@ -1900,14 +1878,12 @@ trip.
 **Why.** The true class is what a travel rule, or a genetic classifier,
 is scored against. A surveillance system records the journey, not which
 compartment the parasite ended in, so a traveller who brings back only
-hypnozoites has travelled. The look-back decides most of the result, and
-for vivax no window is right: a hypnozoite can wake many months after
-the trip, so a short window misses many imported relapses, while one
-long enough to catch a hypnozoite that activates a year after the trip
-also flags what its host acquires locally in that year; that
-disagreement is the quantity
+hypnozoites has travelled. The look-back decides most of the result. For
+vivax, no travel window is right. A hypnozoite can reactivate months
+after the trip, so a short window misses imported relapses. A window
+long enough to catch them also labels local infections as imported.
 [`classify_travel()`](https://shaziaruybal.github.io/malariafwd/reference/classify_travel.md)
-exists to measure, what a travel rule costs, not a defect of it.
+measures this error.
 
 **Alternatives considered.** Walking each case’s parents back one case
 at a time gives the same classes, more slowly, and loses the chain at a
@@ -1933,7 +1909,7 @@ The surface a user meets: what is refused and what runs, how a run’s
 tables read the same way every time, the truth tables built from the
 event log, and the one function per question that reads them.
 
-### D42 — Values the model cannot run are refused before SLiM starts; legitimate edge values run to the end
+### D42 Parameter checks
 
 **Decision.** `validate_params()` refuses, before SLiM starts and with a
 message that names the parameter, every value the model cannot run or
@@ -1972,45 +1948,45 @@ parameter, text in another encoding, or spaces around the commas and
 dashes of `CHROMOSOMES`, are stored in the form SLiM is given (D7). The
 model makes the same checks for a run started without R (D43).
 
-**Why.** A sweep must not lose cells to engine errors, and a refusal
+**Why.** - A sweep must not lose cells to engine errors, and a refusal
 that names the parameter beats a stack trace from tick 200; each refused
 value would otherwise stop the run part-way or run it as something else:
 a string `P_TRANS_VH` is compared as text, 12.5 founder hosts seed 13,
-and a lubridate duration counts seconds. SLiM, and the provenance it
+and a lubridate duration counts seconds. - SLiM, and the provenance it
 writes into the tree sequence, need UTF-8 text, and SLiM’s command line
-cannot read a number between 0 and about 2.2e-308. A set in which no
+cannot read a number between 0 and about 2.2e-308. - A set in which no
 parasite can arise would end with an empty event log, which in a sweep
-cannot be told from a cell that saw no transmission. The caps sit far
+cannot be told from a cell that saw no transmission. - The caps sit far
 above any realistic setting and well below where SLiM’s draws fail:
 binomial sizes are 32-bit, Poisson draws wrap above 2^32 and the
-geometric delay saturates near 4e9 days. The oocyst cap is on the mean
+geometric delay saturates near 4e9 days. - The oocyst cap is on the mean
 count per uptake rather than on `LAMBDA_OOCYSTS`, since a small
 `K_OOCYSTS` gives a tail whose mean is many times lambda; at
 `K_OOCYSTS = 0.001` the count already comes within 0.5% of the largest
 variance a zero-truncated negative binomial reaches at its mean, while
-the tries an uptake takes grow about as 1/K below it. A cap allows a
+the tries an uptake takes grow about as 1/K below it. - A cap allows a
 relative rounding of 1e-12, so a fitted value a few ulps above it
 ([`uptake_calibrate()`](https://shaziaruybal.github.io/malariafwd/reference/uptake_calibrate.md)
-at a mean of 1000) runs. Day 99999 cannot be used in a run that reaches
-it because
+at a mean of 1000) runs. - Day 99999 cannot be used in a run that
+reaches it because
 [`run_sim()`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md)
 passes every parameter explicitly, so a day set to 99999 on purpose
-cannot be told from the default. The exact draw keeps the count as
+cannot be told from the default. - The exact draw keeps the count as
 dispersed as
 [`uptake_moments()`](https://shaziaruybal.github.io/malariafwd/reference/uptake_moments.md)
 says; an uptake reaches it with probability P(0)^10000, 37% where a
 positive count is 1 draw in 10,000 (`LAMBDA_OOCYSTS` about 1e-4) and
 below one in a million above a `LAMBDA_OOCYSTS` of about 0.003.
 
-**Alternatives considered.** Clamping out-of-range values in the model:
-they would run as something else, unannounced. Refusing the legitimate
-edges too: a closed border, a null arm without subpatent infectivity and
-the minimum delay are real scenarios. Refusing the other spellings of a
-value: they mean that value, and refusing them would cost sweep cells
-for nothing. Capping the import rate at `N_HOSTS` a day: the model runs
-such rates, and the cap would refuse only small populations, so the rate
-is capped where its draw would fail, and a day likely to bring more than
-`N_HOSTS` imports warns.
+**Alternatives considered.** - Clamping out-of-range values in the
+model: they would run as something else, unannounced. - Refusing the
+legitimate edges too: a closed border, a null arm without subpatent
+infectivity and the minimum delay are real scenarios. - Refusing the
+other spellings of a value: they mean that value, and refusing them
+would cost sweep cells for nothing. - Capping the import rate at
+`N_HOSTS` a day: the model runs such rates, and the cap would refuse
+only small populations, so the rate is capped where its draw would fail,
+and a day likely to bring more than `N_HOSTS` imports warns.
 
 **How to check.** `tests/testthat/test-params.R` (with
 `tests/testthat/test-param-dictionary.R` for the documented bounds)
@@ -2025,7 +2001,7 @@ and variance against
 `tests/testthat/test-run.R` runs a set at the edge of the rounding
 allowance on the caps.
 
-### D43 — A run started with slim -d makes the same checks and takes either spelling of a number
+### D43 Runs started with `slim -d`
 
 **Decision.** The model’s `initialize()` makes the checks of
 `validate_params()` (D42) again for a run started directly with
@@ -2065,7 +2041,7 @@ direct run with its parameter named, and runs a five-day configuration
 with latency, an MDA round in the per-hypnozoite mode and a pulse of
 imports in both spellings, with identical `events.tsv` and `state.tsv`.
 
-### D44 — One parameter dictionary holds each parameter’s facts, and an edited set is checked when it is used
+### D44 The parameter dictionary
 
 **Decision.** `R/param-dictionary.R` holds one record per parameter: its
 typed default, unit, meaning, single-value bounds, a joint or
@@ -2117,7 +2093,7 @@ and section 10 holding the current tables.
 set refused by
 [`run_sim()`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md).
 
-### D45 — The loaders give every run the same columns and classes, and the host rows by default
+### D45 Loader columns
 
 **Decision.**
 [`load_events()`](https://shaziaruybal.github.io/malariafwd/reference/load_events.md)
@@ -2139,7 +2115,7 @@ classes do not depend on which rows are asked for. The same schemas,
 with a meaning for each column, give
 [`?events.tsv`](https://shaziaruybal.github.io/malariafwd/reference/malariafwd-outputs.md),
 [`?state.tsv`](https://shaziaruybal.github.io/malariafwd/reference/malariafwd-outputs.md)
-and the tables of sections 16.1 and 16.2 of the model description.
+and the tables of sections 14.1 and 14.2 of the model description.
 
 **Why.** A table’s columns are part of its contract, so a reader should
 not have to test classes before using them; left to guess, `fread()`
@@ -2163,7 +2139,7 @@ never-started runs with the same columns and classes, each `entity` with
 its rows and the same classes, and the help, the loaders and the model
 description’s tables in agreement.
 
-### D46 — The event dictionary is the authority, and the case, episode and recurrence tables are built from it
+### D46 Event dictionary and case tables
 
 **Decision.**
 [`event_types()`](https://shaziaruybal.github.io/malariafwd/reference/event_types.md)
@@ -2175,9 +2151,9 @@ from those two flags, and its metrics take their cases from
 rather than restating event names, so a new way for an episode to begin
 or end is picked up with no further edit. A type that cannot occur has
 no row: the founders are hosts and every mosquito starts uninfected, so
-no event seeds a mosquito. `mosq_death` is described as what it is, one
-row per genome an infected mosquito carried when it died; the deaths of
-uninfected mosquitoes are not logged. Built on the dictionary,
+no event seeds a mosquito. `mosq_death` is one row per genome an
+infected mosquito carried when it died; the deaths of uninfected
+mosquitoes are not logged. Built on the dictionary,
 [`classify_cases()`](https://shaziaruybal.github.io/malariafwd/reference/classify_cases.md)
 gives one row per clone onset, founder seeding excluded, with its true
 origin and its `episode_id`, `"<human_id>:<tick>"`, an episode being the
@@ -2191,8 +2167,8 @@ of the earlier episodes, or of the latest one, never with a clone of its
 own episode, and reads each pair’s IBD from the run’s IBD object when
 given it. Founder seeding is not an episode.
 
-**Why.** A dictionary is read as a promise about the log, so a type that
-cannot occur, or a description in the wrong unit, breaks it: counted as
+**Why.** A dictionary is read as a promise about the log, so it lists
+only types that can occur, each in the unit it is logged in. Counted as
 deaths, the `mosq_death` rows would miss every uninfected mosquito’s
 death and count an infected one once per genome. The unit a recurrence
 study compares is the episode, and pairing row by row pairs the
@@ -2221,7 +2197,7 @@ clone’s span covering exactly the days it counts in `moi_active`);
 that every type logged is documented and every clearance matches an
 onset.
 
-### D47 — state.tsv counts each host’s infectious bites, which gives the EIR
+### D47 Entomological inoculation rate (EIR)
 
 **Decision.** Each host row of `state.tsv` carries `infectious_bites`,
 the bites the host received that day from a mosquito carrying a product
@@ -2257,7 +2233,7 @@ each host’s infectious bites a day are its inoculations that day.
 `tests/testthat/test-summary.R`: `eir_per_py` is the window’s infectious
 bites over its person-years.
 
-### D48 — A table’s shape follows its arguments, never the run’s content
+### D48 Table shapes
 
 **Decision.** Every reader returns the same columns, in the same order
 and classes, with the same factor levels, on every path, whatever the
@@ -2279,12 +2255,12 @@ which caps the genomes a window compares, draws them with its own
 `seed`, the k-th window with `seed + k - 1`, always under the same RNG
 kinds, and leaves the caller’s random stream untouched.
 
-**Why.** A grid pools per-run tables, so a shape that varies with a
-run’s content either fails on one cell or, worse, binds by position and
-gives numerically plausible nonsense. An imported relapse is a distinct
-truth category, so relapses are split by provenance, in every run. A
-seeded draw lets repeat calls on one run agree, as a metric must, while
-the draw is unbiased in time and lineage.
+**Why.** A grid combines the tables of many runs. If a table’s columns
+depended on the run, combining would fail or would put values in the
+wrong columns. An imported relapse is a distinct truth category, so
+relapses are split by provenance, in every run. A seeded draw lets
+repeat calls on one run agree, as a metric must, while the draw is
+unbiased in time and lineage.
 
 **Alternatives considered.** Splitting relapses only in runs that hold
 imports: the same quantity would come back as `relapse` in one run and
@@ -2301,7 +2277,7 @@ reader given the other kind of table says which it got) and
 `tests/testthat/test-rng.R` (a seeded draw is the same under any RNG
 kind, and leaves the caller’s kinds and stream alone).
 
-### D49 — Windowed series have a row for every window, divided by the days it covers, to SIM_DAYS
+### D49 Time windows
 
 **Decision.**
 [`force_of_infection()`](https://shaziaruybal.github.io/malariafwd/reference/force_of_infection.md)
@@ -2343,7 +2319,7 @@ origin, the days of the first and last windows, a run with no case and
 its plot, an extinct run’s zeros after its extinction, and the window
 statistics of a run that went extinct before day 200 of 400.
 
-### D50 — summarise_run() is the one summary of a run, over one window of days
+### D50 Run summary
 
 **Decision.**
 [`summarise_run()`](https://shaziaruybal.github.io/malariafwd/reference/summarise_run.md)
@@ -2389,7 +2365,7 @@ over the window, FOI and molFOB against
 [`force_of_infection()`](https://shaziaruybal.github.io/malariafwd/reference/force_of_infection.md),
 and the dashboard’s subtitle against the row.
 
-### D51 — host_state_prevalence() has every state on every day and counts subpatent carriers
+### D51 Host states
 
 **Decision.**
 [`host_state_prevalence()`](https://shaziaruybal.github.io/malariafwd/reference/host_state_prevalence.md)
@@ -2419,7 +2395,7 @@ row, the plot) and `tests/testthat/test-treatment.R` (on a run with
 recrudescence, the subpatent count is each day’s hosts with a subpatent
 clone and no patent one).
 
-### D52 — Transmission links follow both routes, with half weight to each parent of an outcrossed oocyst, and form the chains
+### D52 Transmission links and chains
 
 **Decision.**
 [`transmission_links()`](https://shaziaruybal.github.io/malariafwd/reference/transmission_links.md)
@@ -2444,13 +2420,14 @@ union-find with path halving.
 
 **Why.** A relapse in another host is a transmission delayed by the
 liver, and relapses are about three in five new blood-stage clones in
-the model description’s representative run, so leaving liver links out
-would undercount onward transmission most for the infections whose
-batches relapse. A recrudescence is the same infection as the clone it
-came from (D33), so its onward transmission belongs to that clone’s
-chain. On the links themselves a chain can be followed and joined, and
-the union-find stays linear in practice where liver links make chains of
-thousands of genomes.
+the [representative
+run](https://shaziaruybal.github.io/malariafwd/articles/representative-run.html),
+so leaving liver links out would undercount onward transmission most for
+the infections whose batches relapse. A recrudescence is the same
+infection as the clone it came from (D33), so its onward transmission
+belongs to that clone’s chain. On the links themselves a chain can be
+followed and joined, and the union-find stays linear in practice where
+liver links make chains of thousands of genomes.
 
 **Alternatives considered.** One row per target: it loses the second
 parent of an outcrossed oocyst. Carrying a target’s `detected` or
@@ -2472,7 +2449,7 @@ transmission and the chains partitioning the linked genomes.
 `inst/validation/audit_events_and_ibd.R`: its transmission-link checks
 on each configuration.
 
-### D53 — Rc is the case reproduction number by true origin, each secondary case counted once
+### D53 Case reproduction number
 
 **Decision.**
 [`rc_by_origin()`](https://shaziaruybal.github.io/malariafwd/reference/rc_by_origin.md)
@@ -2511,7 +2488,7 @@ the routes adding up; a run with no case; `from` and `followup` and
 their refusals; and on a run, the counts as the weights of the links
 from cases.
 
-### D54 — One function per question, every reader takes a run, and no plumbing is exported
+### D54 Exported functions
 
 **Decision.** Each export answers one question, and a function whose own
 help would tell the user not to use it is not exported. Plumbing is

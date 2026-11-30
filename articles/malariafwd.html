@@ -12,12 +12,16 @@
 <link rel="manifest" href="../site.webmanifest">
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Atkinson_Hyperlegible-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/Lexend-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Getting started with malariafwd">
-<meta name="description" content="A run, from its parameters to its ground truth and IBD.
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<meta property="og:title" content="Getting started with malariafwd">
+<meta name="description" content="A demo run, from its parameters to its ground truth and IBD.
 ">
-<meta property="og:description" content="A run, from its parameters to its ground truth and IBD.
+<meta property="og:description" content="A demo run, from its parameters to its ground truth and IBD.
 ">
 <meta property="og:image" content="https://shaziaruybal.github.io/malariafwd/logo.png">
 </head>
@@ -43,7 +47,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/parameters.html">Choosing parameters</a></li>
+<li><a class="dropdown-item" href="../articles/representative-run.html">A representative run</a></li>
+    <li><a class="dropdown-item" href="../articles/parameters.html">Choosing parameters</a></li>
     <li><a class="dropdown-item" href="../articles/anatomy.html">Reading the outputs</a></li>
   </ul>
 </li>
@@ -52,11 +57,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-the-model">
 <li><a class="dropdown-item" href="../MODEL_DESCRIPTION.html">Model description</a></li>
     <li><a class="dropdown-item" href="../DECISIONS.html">Design decisions</a></li>
-    <li><a class="dropdown-item" href="../VALIDATION.html">Validation</a></li>
     <li><a class="dropdown-item" href="../METRICS.html">Derived metrics</a></li>
-    <li><a class="dropdown-item" href="../IMPLEMENTATION_NOTES.html">Implementation notes</a></li>
     <li><a class="dropdown-item" href="../ROADMAP.html">Ongoing and future work</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/shaziaruybal/malariafwd/tree/main/inst/validation">Validation scripts and their results</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -99,13 +101,20 @@
 simulator of <em>Plasmodium vivax</em>. You run the model from R and
 analyse its outputs — including <strong>ground-truth
 identity-by-descent</strong> from the recorded tree sequence.</p>
-<p>The analysis below reads <code><a href="../reference/example_run.html">example_run()</a></code>, a small run that
-ships with the package, so this page shows real output. The chunks that
-run the model are shown but not run here, since they need SLiM; run them
-yourself after checking your setup.</p>
+<p>The analysis below reads <code><a href="../reference/example_run.html">example_run()</a></code>, a small demo run
+that ships with the package, so this page shows real output. The chunks
+that run the model are shown but not run here, since they need SLiM so
+run them yourself after checking your setup. To see what a run of a
+realistic size looks like, see <a href="https://shaziaruybal.github.io/malariafwd/articles/representative-run.html">A
+representative run</a>.</p>
 <div class="section level2">
 <h2 id="setup">Setup<a class="anchor" aria-label="anchor" href="#setup"></a>
 </h2>
+<p>To check your local setup use the function
+<code><a href="../reference/check_setup.html">check_setup()</a></code>.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/shaziaruybal/malariafwd" class="external-link">malariafwd</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/check_setup.html">check_setup</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>The model runs the external <code>slim</code> binary (SLiM ≥ 5.2) as
 a subprocess. The functions for identity by descent (IBD) and the
 ancestral recombination graph (ARG) also need Python with
@@ -113,58 +122,48 @@ ancestral recombination graph (ARG) also need Python with
 <code>reticulate</code>: with no Python chosen, reticulate sets up its
 own environment with them the first time one of these functions runs
 (this needs internet once), or set <code>RETICULATE_PYTHON</code> to a
-Python that has them. Without SLiM you can still read
-<code><a href="../reference/example_run.html">example_run()</a></code>; without Python only the IBD and ARG sections
-stop. Check both:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/shaziaruybal/malariafwd" class="external-link">malariafwd</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/check_setup.html">check_setup</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="one-simulation">One simulation<a class="anchor" aria-label="anchor" href="#one-simulation"></a>
-</h2>
-<p><code><a href="../reference/vivax_params.html">vivax_params()</a></code> gives a validated parameter set (all
-defaults mirror the model); override what you need.
-<code><a href="../reference/run_sim.html">run_sim()</a></code> launches SLiM and returns a
+Python that has them.</p>
+<div class="section level3">
+<h3 id="running-a-simulation">Running a simulation<a class="anchor" aria-label="anchor" href="#running-a-simulation"></a>
+</h3>
+<p>Every simulation takes a parameter set using
+<code><a href="../reference/vivax_params.html">vivax_params()</a></code>. The default parameters can be used but can
+be user-specified as needed (e.g. changing the number of hosts or the
+biting rate). More details for each parameter, its units and the values
+it may take, can be found in <code><a href="../reference/vivax_params.html">?vivax_params</a></code> and
+<code><a href="../reference/param_info.html">param_info()</a></code> or in the <a href="parameters.html">Parameters
+vignette</a>.</p>
+<p><code><a href="../reference/run_sim.html">run_sim()</a></code> launches SLiM and returns a
 <code>vivax_run</code> pointing at the outputs. The run’s directory
 appears when the run has finished, and a directory that already holds a
-run is not replaced unless you pass <code>overwrite = TRUE</code>.</p>
+run is not replaced unless you pass <code>overwrite = TRUE</code>. The
+code chunk below shows you how you could run a first simulation once you
+have checked your setup. For this vignette we will explore the demo
+<code>example_run</code> that is included within the package to allow
+users to explore the outputs without having to run a simulation
+themselves.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">p</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vivax_params.html">vivax_params</a></span><span class="op">(</span>N_HOSTS <span class="op">=</span> <span class="fl">100</span>, N_MOSQ <span class="op">=</span> <span class="fl">250</span>, BITING_RATE <span class="op">=</span> <span class="fl">0.1</span>, SIM_DAYS <span class="op">=</span> <span class="fl">548</span><span class="op">)</span></span>
-<span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_sim.html">run_sim</a></span><span class="op">(</span><span class="va">p</span>, seed <span class="op">=</span> <span class="fl">1</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"demo"</span><span class="op">)</span><span class="op">)</span>   <span class="co"># a few seconds on a laptop</span></span></code></pre></div>
-<p>Every parameter, with its unit and the values it may take, is in
-<code><a href="../reference/vivax_params.html">?vivax_params</a></code> and <code><a href="../reference/param_info.html">param_info()</a></code>. Here the run
-is the bundled one, 60 hosts and 150 mosquitoes for 400 days with
-imports, case management, recrudescence and co-transmission (several
-genotypes in a bite) switched on. <code><a href="../reference/summarise_run.html">summarise_run()</a></code> gives its
-epidemiology: prevalence, the complexity of infection (COI, the distinct
-lineages in an infected host), the entomological inoculation rate (EIR,
-infectious bites per person-year), the force of infection (FOI, new
-clones from bites and imports) and the molecular force of blood-stage
-infection (molFOB, new clones from bites, imports and relapses):</p>
+<code class="sourceCode R"><span><span class="co"># Code to set up a parameter set and run a first simulation</span></span>
+<span><span class="va">p</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vivax_params.html">vivax_params</a></span><span class="op">(</span>N_HOSTS <span class="op">=</span> <span class="fl">100</span>, </span>
+<span>                    N_MOSQ <span class="op">=</span> <span class="fl">250</span>, </span>
+<span>                    BITING_RATE <span class="op">=</span> <span class="fl">0.1</span>, </span>
+<span>                    SIM_DAYS <span class="op">=</span> <span class="fl">548</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># this takes a few seconds on a modern laptop</span></span>
+<span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_sim.html">run_sim</a></span><span class="op">(</span><span class="va">p</span>, </span>
+<span>               seed <span class="op">=</span> <span class="fl">1</span>, </span>
+<span>               outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"demo"</span><span class="op">)</span><span class="op">)</span>   </span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="demo-simulation">Demo simulation<a class="anchor" aria-label="anchor" href="#demo-simulation"></a>
+</h2>
+<p>The demo run is included with the package and included several
+features to demonstrate the capabilities of the model. The simulation
+was run with 60 hosts and 150 mosquitoes for 400 days with imports and
+case management.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/shaziaruybal/malariafwd" class="external-link">malariafwd</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/param_info.html">param_info</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"N_HOSTS"</span>, <span class="st">"BITING_RATE"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;           name        group default         type                 unit</span></span>
-<span><span class="co">#&gt;         &lt;char&gt;       &lt;char&gt;  &lt;char&gt;       &lt;char&gt;               &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:     N_HOSTS   Population      40 whole number                hosts</span></span>
-<span><span class="co">#&gt; 2: BITING_RATE Transmission     0.1       number per mosquito per day</span></span>
-<span><span class="co">#&gt;                                                                                                                                                          allowed</span></span>
-<span><span class="co">#&gt;                                                                                                                                                           &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:                                                                                                                                             whole number &gt;= 1</span></span>
-<span><span class="co">#&gt; 2: number &gt; 0; a mosquito bites at most once a day, so it warns when the peak over the run, with its seasonal, intervention and resurgence multipliers, passes 1</span></span>
-<span><span class="co">#&gt;                                                                                                                 meaning</span></span>
-<span><span class="co">#&gt;                                                                                                                  &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:                                                                                      Humans; the number is constant.</span></span>
-<span><span class="co">#&gt; 2: Daily probability that a mosquito bites. Bites per human per day are BITING_RATE x N_MOSQ / N_HOSTS, not this value.</span></span>
-<span><span class="co">#&gt;    source</span></span>
-<span><span class="co">#&gt;    &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:   &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2:   &lt;NA&gt;</span></span>
-<span><span class="co">#&gt;                                                                                                                                                                                                                      setting</span></span>
-<span><span class="co">#&gt;                                                                                                                                                                                                                       &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:                                                      prevalence and COI are scale-dependent, so a transmission rate fitted at one population size does not transfer: calibrate at the size you will publish (roadmap S10)</span></span>
-<span><span class="co">#&gt; 2: the main transmission knob, but prevalence and complexity of infection are scale-dependent, so a value fitted on a small population does not transfer: calibrate it at the population size you will publish (roadmap S10)</span></span>
 <span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/example_run.html">example_run</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">run</span></span>
 <span><span class="co">#&gt; &lt;vivax_run&gt; seed 2 </span></span>
@@ -185,63 +184,252 @@ infection (molFOB, new clones from bites, imports and relapses):</p>
 <span><span class="co">#&gt;     P_DETECT_RELAPSE         = 0.5</span></span>
 <span><span class="co">#&gt;     IMPORT_START             = 1</span></span>
 <span><span class="co">#&gt;     IMPORT_RATE_PER_TICK     = 0.05</span></span>
-<span><span class="co">#&gt;   SLiM 5.2, malariafwd 0.1.0</span></span>
-<span></span>
-<span><span class="va">ev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_events.html">load_events</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>      <span class="co"># one row per event; ?events.tsv describes the columns</span></span>
+<span><span class="co">#&gt;   SLiM 5.2, malariafwd 0.1.0</span></span></code></pre></div>
+<p>The model outputs include <strong>events</strong> (infections,
+relapses, recoveries, deaths, etc.) and <strong>state</strong> (the
+daily state of every host). The events are stored in
+<code>events.tsv</code> and the state in <code>state.tsv</code>. The
+run’s directory also holds the tree sequence (<code>.trees</code>) and a
+summary of the parameters used (<code>params.tsv</code>).</p>
+<p>You can use <code><a href="../reference/load_events.html">load_events()</a></code> and <code><a href="../reference/load_state.html">load_state()</a></code>
+to read the events and state data, respectively.
+<code><a href="../reference/summarise_run.html">summarise_run()</a></code> gives the run’s epidemiology: prevalence,
+the complexity of infection (COI, the distinct lineages in an infected
+host), the entomological inoculation rate (EIR, infectious bites per
+person-year), the force of infection (FOI, new clones from bites and
+imports) and the molecular force of blood-stage infection (molFOB, new
+clones from bites, imports and relapses):</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_events.html">load_events</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>      <span class="co"># one row per event; ?events.tsv describes the columns</span></span>
 <span><span class="va">st</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_state.html">load_state</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>       <span class="co"># per-tick host state</span></span>
-<span><span class="fu"><a href="../reference/summarise_run.html">summarise_run</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>          <span class="co"># over the second half of the run</span></span>
-<span><span class="co">#&gt;    from_tick to_tick n_days exclude_masked extinct extinct_tick never_started</span></span>
-<span><span class="co">#&gt;        &lt;int&gt;   &lt;int&gt;  &lt;int&gt;         &lt;lgcl&gt;  &lt;lgcl&gt;        &lt;int&gt;        &lt;lgcl&gt;</span></span>
-<span><span class="co">#&gt; 1:       201     400    200          FALSE   FALSE           NA         FALSE</span></span>
-<span><span class="co">#&gt;    prevalence_frac coi_mean coi_median polyclonal_frac hypnozoites_per_host</span></span>
-<span><span class="co">#&gt;              &lt;num&gt;    &lt;num&gt;      &lt;num&gt;           &lt;num&gt;                &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:       0.2503333 1.338549          1       0.2563249             1.705667</span></span>
-<span><span class="co">#&gt;    eir_per_py foi_per_py molfob_clones_per_py molfob_episodes_per_py</span></span>
-<span><span class="co">#&gt;         &lt;num&gt;      &lt;num&gt;                &lt;num&gt;                  &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:   3.680417       2.92             6.722083               6.782917</span></span>
-<span><span class="co">#&gt;    relapses_per_py_at_risk relapse_frac_episodes relapse_frac_acquisitions</span></span>
-<span><span class="co">#&gt;                      &lt;num&gt;                 &lt;num&gt;                     &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:                 5.55657             0.5605381                 0.5656109</span></span>
-<span><span class="co">#&gt;    imported_frac n_imported n_local_reinfection n_relapse n_relapse_masked</span></span>
-<span><span class="co">#&gt;            &lt;num&gt;      &lt;int&gt;               &lt;int&gt;     &lt;int&gt;            &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:     0.1354167         13                  83       125               69</span></span>
-<span><span class="co">#&gt;    n_recrudescence n_bloodstage_courses person_years person_years_at_risk</span></span>
-<span><span class="co">#&gt;              &lt;int&gt;                &lt;int&gt;        &lt;num&gt;                &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:               2                   58     32.87671             22.49589</span></span></code></pre></div>
+<span><span class="va">s</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_run.html">summarise_run</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>    <span class="co"># over the second half of the run</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span>,</span>
+<span>                        value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">s</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>             row.names <span class="op">=</span> <span class="cn">FALSE</span>, col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Metric"</span>, <span class="st">"Value"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Metric</th>
+<th align="left">Value</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">from_tick</td>
+<td align="left">201</td>
+</tr>
+<tr class="even">
+<td align="left">to_tick</td>
+<td align="left">400</td>
+</tr>
+<tr class="odd">
+<td align="left">n_days</td>
+<td align="left">200</td>
+</tr>
+<tr class="even">
+<td align="left">exclude_masked</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="odd">
+<td align="left">extinct</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="even">
+<td align="left">extinct_tick</td>
+<td align="left">NA</td>
+</tr>
+<tr class="odd">
+<td align="left">never_started</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="even">
+<td align="left">prevalence_frac</td>
+<td align="left">0.25</td>
+</tr>
+<tr class="odd">
+<td align="left">coi_mean</td>
+<td align="left">1.34</td>
+</tr>
+<tr class="even">
+<td align="left">coi_median</td>
+<td align="left">1</td>
+</tr>
+<tr class="odd">
+<td align="left">polyclonal_frac</td>
+<td align="left">0.256</td>
+</tr>
+<tr class="even">
+<td align="left">hypnozoites_per_host</td>
+<td align="left">1.71</td>
+</tr>
+<tr class="odd">
+<td align="left">eir_per_py</td>
+<td align="left">3.68</td>
+</tr>
+<tr class="even">
+<td align="left">foi_per_py</td>
+<td align="left">2.92</td>
+</tr>
+<tr class="odd">
+<td align="left">molfob_clones_per_py</td>
+<td align="left">6.72</td>
+</tr>
+<tr class="even">
+<td align="left">molfob_episodes_per_py</td>
+<td align="left">6.78</td>
+</tr>
+<tr class="odd">
+<td align="left">relapses_per_py_at_risk</td>
+<td align="left">5.56</td>
+</tr>
+<tr class="even">
+<td align="left">relapse_frac_episodes</td>
+<td align="left">0.561</td>
+</tr>
+<tr class="odd">
+<td align="left">relapse_frac_acquisitions</td>
+<td align="left">0.566</td>
+</tr>
+<tr class="even">
+<td align="left">imported_frac</td>
+<td align="left">0.135</td>
+</tr>
+<tr class="odd">
+<td align="left">n_imported</td>
+<td align="left">13</td>
+</tr>
+<tr class="even">
+<td align="left">n_local_reinfection</td>
+<td align="left">83</td>
+</tr>
+<tr class="odd">
+<td align="left">n_relapse</td>
+<td align="left">125</td>
+</tr>
+<tr class="even">
+<td align="left">n_relapse_masked</td>
+<td align="left">69</td>
+</tr>
+<tr class="odd">
+<td align="left">n_recrudescence</td>
+<td align="left">2</td>
+</tr>
+<tr class="even">
+<td align="left">n_bloodstage_courses</td>
+<td align="left">58</td>
+</tr>
+<tr class="odd">
+<td align="left">person_years</td>
+<td align="left">32.9</td>
+</tr>
+<tr class="even">
+<td align="left">person_years_at_risk</td>
+<td align="left">22.5</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
-<h2 id="sense-check-the-run">Sense-check the run<a class="anchor" aria-label="anchor" href="#sense-check-the-run"></a>
+<h2 id="run-diagnostics">Run “diagnostics”<a class="anchor" aria-label="anchor" href="#run-diagnostics"></a>
 </h2>
-<p><code><a href="../reference/plot_diagnostics.html">plot_diagnostics()</a></code> is a one-call health dashboard —
-prevalence, incidence and force of infection by origin (FOI vs molFOB),
-COI, the hypnozoite reservoir, and circulating-lineage richness over
-time — so you can spot extinction, saturation, or non-stationarity at a
-glance.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/plot_diagnostics.html">plot_diagnostics()</a></code> can be used to check the key
+epidemiological features of the run: prevalence, incidence and force of
+infection by origin (FOI vs molFOB), complexity of infection (COI), the
+hypnozoite reservoir size per host, and circulating-lineage richness
+over time. This can be used to sense-check the run and spot extinction,
+saturation, or non-stationarity at a glance.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_diagnostics.html">plot_diagnostics</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span></span></code></pre></div>
-<p><img src="malariafwd_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="100%"></p>
+<p><img src="malariafwd_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="100%"></p>
+</div>
+<div class="section level2">
+<h2 id="classifying-cases">Classifying cases<a class="anchor" aria-label="anchor" href="#classifying-cases"></a>
+</h2>
+<p>You can use <code><a href="../reference/classify_cases.html">classify_cases()</a></code> to classify each case by
+its true origin: relapse, reinfection, or import. This is useful for
+evaluating the performance of diagnostic tests or other analyses that
+attempt to classify cases based on observed data.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classify_cases.html">classify_cases</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span>                           <span class="co"># each case by TRUE origin</span></span>
+<span><span class="va">cs</span></span>
+<span><span class="co">#&gt;       tick human_id episode_id lineage_id oocyst_id pedigree_id</span></span>
+<span><span class="co">#&gt;      &lt;int&gt;    &lt;int&gt;     &lt;char&gt;     &lt;char&gt;     &lt;int&gt;       &lt;int&gt;</span></span>
+<span><span class="co">#&gt;   1:    13       10      10:13          7         8          51</span></span>
+<span><span class="co">#&gt;   2:    17       36      36:17         82        -1          82</span></span>
+<span><span class="co">#&gt;   3:    28       40      40:28          4        23          98</span></span>
+<span><span class="co">#&gt;   4:    33       10      10:33          7         8         121</span></span>
+<span><span class="co">#&gt;   5:    33       10      10:33        127        -1         127</span></span>
+<span><span class="co">#&gt;  ---                                                           </span></span>
+<span><span class="co">#&gt; 295:   396       58     58:396        649       418        1648</span></span>
+<span><span class="co">#&gt; 296:   396        4      4:396        697       852        1653</span></span>
+<span><span class="co">#&gt; 297:   397       36     36:397        697       828        1663</span></span>
+<span><span class="co">#&gt; 298:   398        6      6:398       1005       680        1669</span></span>
+<span><span class="co">#&gt; 299:   398       58     58:398       1279       745        1670</span></span>
+<span><span class="co">#&gt;                 origin imported detected into_patent_lineage</span></span>
+<span><span class="co">#&gt;                 &lt;char&gt;   &lt;lgcl&gt;    &lt;int&gt;              &lt;lgcl&gt;</span></span>
+<span><span class="co">#&gt;   1: local reinfection    FALSE        1               FALSE</span></span>
+<span><span class="co">#&gt;   2:          imported     TRUE        1               FALSE</span></span>
+<span><span class="co">#&gt;   3: local reinfection    FALSE        1               FALSE</span></span>
+<span><span class="co">#&gt;   4:           relapse    FALSE        1                TRUE</span></span>
+<span><span class="co">#&gt;   5:          imported     TRUE        1               FALSE</span></span>
+<span><span class="co">#&gt;  ---                                                        </span></span>
+<span><span class="co">#&gt; 295:           relapse    FALSE        0                TRUE</span></span>
+<span><span class="co">#&gt; 296: local reinfection    FALSE        1               FALSE</span></span>
+<span><span class="co">#&gt; 297: local reinfection    FALSE        1               FALSE</span></span>
+<span><span class="co">#&gt; 298:           relapse    FALSE        1                TRUE</span></span>
+<span><span class="co">#&gt; 299:           relapse    FALSE        1                TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a>
+</h2>
+<p>The plot shows the prevalence of each host state over time, for
+instance active blood-stage infections or hypnozoite carriers.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_host_state_prevalence.html">plot_host_state_prevalence</a></span><span class="op">(</span><span class="fu"><a href="../reference/host_state_prevalence.html">host_state_prevalence</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="malariafwd_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="100%"></p>
+<p>The plot below shows the time to relapse for all relapses in the run,
+which is useful for evaluating the performance of diagnostic tests or
+other analyses that attempt to classify cases based on observed
+data.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_relapse_km.html">plot_relapse_km</a></span><span class="op">(</span><span class="fu"><a href="../reference/time_to_relapse.html">time_to_relapse</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="malariafwd_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="ground-truth-ibd">Ground-truth IBD<a class="anchor" aria-label="anchor" href="#ground-truth-ibd"></a>
 </h2>
+<p>The IBD between every pair of genomes is recorded in the tree
+sequence, so you can get the ground-truth IBD for any pair of genomes.
+These functions interface with Python and <code>tskit</code> via the
+<code>reticulate</code> R package.</p>
 <p><code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code> computes genome-wide IBD from the tree
-sequence, keyed by pedigree id, and <code><a href="../reference/ibd_lookup.html">ibd_lookup()</a></code> reads a
-pair’s value (<code>NA</code> for a genome the object does not hold). A
-relapse is clonal to the hypnozoite batch it woke from (IBD = 1). These
-chunks need Python with tskit:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classify_cases.html">classify_cases</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span>                           <span class="co"># each case by TRUE origin</span></span>
-<span><span class="va">x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ibd_pairs.html">ibd_pairs</a></span><span class="op">(</span><span class="va">run</span>, ids <span class="op">=</span> <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">)</span></span>
+sequence, keyed by pedigree id. It stores the number of genomes,
+pairwise comparisons and minimum IBD segment where specified (eg
+1000bp).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ibd_pairs.html">ibd_pairs</a></span><span class="op">(</span><span class="va">run</span>, ids <span class="op">=</span> <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">)</span></span>
 <span><span class="va">x</span>                                                  <span class="co"># genomes, pairs, and where they came from</span></span>
 <span><span class="co">#&gt; &lt;vivax_ibd&gt; 299 genomes, 44551 pairs, min_span 1000 bp</span></span>
 <span><span class="co">#&gt;   segments: not computed</span></span>
-<span><span class="co">#&gt;   from &lt;tempdir&gt;/malariafwd-example-run-60b2e786/plasmo.trees, ending on tick 400</span></span>
-<span><span class="fu"><a href="../reference/ibd_lookup.html">ibd_lookup</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0</span></span>
-<span><span class="fu"><a href="../reference/ibd_truth_pairs.html">ibd_truth_pairs</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span><span class="op">[</span><span class="va">cls</span> <span class="op">==</span> <span class="st">"relapse vs its origin"</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">ibd</span><span class="op">)</span><span class="op">]</span>   <span class="co"># up to 60 relapses vs their batches: 1</span></span>
-<span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">#&gt;       1       1       1       1       1       1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/recurrences.html">recurrences</a></span><span class="op">(</span><span class="va">ev</span>, ibd <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span>                     <span class="co"># each recurrence vs the host's earlier episodes</span></span>
+<span><span class="co">#&gt;   from &lt;tempdir&gt;/malariafwd-example-run-60b2e786/plasmo.trees, ending on tick 400</span></span></code></pre></div>
+<p><code><a href="../reference/ibd_lookup.html">ibd_lookup()</a></code> reads a pair’s IBD (<code>NA</code> for a
+genome the object does not hold). A relapse is always clonal to the
+hypnozoite batch it reactivated from (IBD = 1).</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/ibd_lookup.html">ibd_lookup</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0</span></span></code></pre></div>
+<p>We can take a look at the pairwise IBD distribution among all pairs
+in our simulation:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">x</span><span class="op">$</span><span class="va">pairs</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">ibd</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> </span>
+<span>      <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_histogram</a></span><span class="op">(</span>binwidth <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span> <span class="op">+</span> </span>
+<span>      <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="malariafwd_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="100%"></p>
+<p>You can use the <code><a href="../reference/recurrences.html">recurrences()</a></code> function to get the IBD
+between each recurrence and its host’s earlier episodes. This is useful
+for evaluating the performance of diagnostic tests or other analyses
+that attempt to classify cases based on observed data.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/recurrences.html">recurrences</a></span><span class="op">(</span><span class="va">ev</span>, ibd <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span>                     <span class="co"># each recurrence vs the host's earlier episodes</span></span>
 <span><span class="co">#&gt;    human_id episode_id  tick pedigree_id lineage_id            origin imported</span></span>
 <span><span class="co">#&gt;       &lt;int&gt;     &lt;char&gt; &lt;int&gt;       &lt;int&gt;     &lt;char&gt;            &lt;char&gt;   &lt;lgcl&gt;</span></span>
 <span><span class="co">#&gt; 1:        2      2:237   237         596          2           relapse    FALSE</span></span>
@@ -273,16 +461,24 @@ chunks need Python with tskit:</p>
 <span><span class="co">#&gt; 3:     0</span></span>
 <span><span class="co">#&gt; 4:     1</span></span>
 <span><span class="co">#&gt; 5:     1</span></span>
-<span><span class="co">#&gt; 6:     0</span></span>
-<span><span class="fu"><a href="../reference/new_infection_diversity.html">new_infection_diversity</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>                       <span class="co"># relatedness of the transmitting population</span></span>
+<span><span class="co">#&gt; 6:     0</span></span></code></pre></div>
+<p>The <code><a href="../reference/new_infection_diversity.html">new_infection_diversity()</a></code> function computes the
+background relatedness of the population (i.e., not within-host
+diversity but rather between-host IBD).</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/new_infection_diversity.html">new_infection_diversity</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>                       <span class="co"># relatedness of the transmitting population</span></span>
 <span><span class="co">#&gt;      win  days     n n_pairs  mean_ibd clonal_frac n_lineages</span></span>
 <span><span class="co">#&gt;    &lt;int&gt; &lt;int&gt; &lt;int&gt;   &lt;int&gt;     &lt;num&gt;       &lt;num&gt;      &lt;int&gt;</span></span>
 <span><span class="co">#&gt; 1:   201   200    96    4560 0.1263772   0.1243421         43</span></span></code></pre></div>
 <p><code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code> counts all shared ancestry, however far back
 it goes. Ask for <code>segments</code> to get the shared blocks
 themselves: each a maximal stretch inherited from one common ancestor,
-cut at the chromosome junctions, and tagged with that ancestor:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+cut at the chromosome junctions, and tagged with that ancestor. See
+<code><a href="../reference/ibd_pairs.html">?ibd_pairs</a></code> for more information on <code>mrca_time</code>
+and <code>depth</code>. The example below shows the first 50 genomes’
+pairwise IBD segments, and then the IBD from ancestors of the last six
+months only.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ibd_pairs.html">ibd_pairs</a></span><span class="op">(</span><span class="va">run</span>, ids <span class="op">=</span> <span class="va">cs</span><span class="op">$</span><span class="va">pedigree_id</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">50</span><span class="op">]</span>, segments <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sg</span><span class="op">$</span><span class="va">segments</span><span class="op">)</span>    <span class="co"># a, b, chrom, start, end, gstart, gend, length, mrca_id, mrca_time, depth</span></span>
 <span><span class="co">#&gt;        a     b chrom start     end  gstart    gend  length mrca_id mrca_time</span></span>
@@ -311,19 +507,20 @@ cut at the chromosome junctions, and tagged with that ancestor:</p>
 <span><span class="co">#&gt; 4:    51   253 0.4667196</span></span>
 <span><span class="co">#&gt; 5:    51   261 0.4667196</span></span>
 <span><span class="co">#&gt; 6:    51   281 1.0000000</span></span></code></pre></div>
-<p><code>mrca_time</code> is a tskit node time – ticks before the
-<strong>end of the run</strong>, not an age. A “recent ancestry only”
-variant filters on <code>depth</code>, the age of each segment’s common
-ancestor measured from the pair itself (for example
-<code>sg$segments[depth &lt;= 180]</code>), never on
-<code>mrca_time</code> alone: that scores a pair by when its lineage
-last branched rather than by how related the two genomes are, which
-inverts the relapse-vs-reinfection comparison. See
-<code><a href="../reference/ibd_pairs.html">?ibd_pairs</a></code>.</p>
 </div>
 <div class="section level2">
-<h2 id="parallel-sweeps">Parallel sweeps<a class="anchor" aria-label="anchor" href="#parallel-sweeps"></a>
+<h2 id="more-advanced-features">More advanced features<a class="anchor" aria-label="anchor" href="#more-advanced-features"></a>
 </h2>
+<p>See <code><a href="../reference/run_sim.html">?run_sim</a></code>, <code><a href="../reference/ibd_pairs.html">?ibd_pairs</a></code> and
+<code><a href="../reference/malariafwd-package.html">?malariafwd</a></code>, the <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model
+description</a>, and the <a href="https://shaziaruybal.github.io/malariafwd/DECISIONS.html">design
+decisions</a> for more.</p>
+<div class="section level3">
+<h3 id="parallel-sweeps">Parallel sweeps<a class="anchor" aria-label="anchor" href="#parallel-sweeps"></a>
+</h3>
+<p>You may want to run several parameter sets, each with several seeds,
+to explore the model’s behaviour. <code><a href="../reference/run_grid.html">run_grid()</a></code> does this in
+parallel, and <code><a href="../reference/load_grid.html">load_grid()</a></code> reads back the results.</p>
 <p><code><a href="../reference/run_grid.html">run_grid()</a></code> runs every (parameter set × seed) in parallel
 via the <code>future</code> backend. Set <code>workers</code> to the
 cores you can spare for a quick local multisession; for a cluster, set
@@ -334,7 +531,7 @@ run again, so calling <code><a href="../reference/run_grid.html">run_grid()</a><
 arguments resumes a grid that stopped part-way, and adding seeds runs
 only the new cells. <code>grid.tsv</code> in the grid’s directory
 records every cell, and <code><a href="../reference/load_grid.html">load_grid()</a></code> reads it back.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  low  <span class="op">=</span> <span class="fu"><a href="../reference/vivax_params.html">vivax_params</a></span><span class="op">(</span>BITING_RATE <span class="op">=</span> <span class="fl">0.06</span><span class="op">)</span>,</span>
 <span>  high <span class="op">=</span> <span class="fu"><a href="../reference/vivax_params.html">vivax_params</a></span><span class="op">(</span>BITING_RATE <span class="op">=</span> <span class="fl">0.12</span><span class="op">)</span></span>
@@ -345,19 +542,6 @@ records every cell, and <code><a href="../reference/load_grid.html">load_grid()<
 <span>      <span class="co"># elapsed_s, finished, slim_version, malariafwd_version, and BITING_RATE, which varies</span></span>
 <span><span class="fu"><a href="../reference/load_grid.html">load_grid</a></span><span class="op">(</span><span class="va">base</span><span class="op">)</span>   <span class="co"># the same table, from grid.tsv</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a>
-</h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_host_state_prevalence.html">plot_host_state_prevalence</a></span><span class="op">(</span><span class="fu"><a href="../reference/host_state_prevalence.html">host_state_prevalence</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="malariafwd_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="100%"></p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_relapse_km.html">plot_relapse_km</a></span><span class="op">(</span><span class="fu"><a href="../reference/time_to_relapse.html">time_to_relapse</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="malariafwd_files/figure-html/unnamed-chunk-9-2.png" class="r-plt" alt="" width="100%"></p>
-<p>See <code><a href="../reference/run_sim.html">?run_sim</a></code>, <code><a href="../reference/ibd_pairs.html">?ibd_pairs</a></code> and
-<code><a href="../reference/malariafwd-package.html">?malariafwd</a></code>, the <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model
-description</a>, and the <a href="https://shaziaruybal.github.io/malariafwd/DECISIONS.html">design
-decisions</a> for more.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

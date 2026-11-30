@@ -35,7 +35,7 @@ returns.
 ## Examples
 
 ``` r
-if (FALSE) { # slim_available()
+if (FALSE) { # interactive() && slim_available()
 out <- tempfile("sweep")
 run_grid(vivax_params(SIM_DAYS = 100), seeds = 1:2, outdir_base = out)
 load_grid(out)

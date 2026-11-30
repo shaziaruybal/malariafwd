@@ -12,9 +12,13 @@
 <link rel="manifest" href="../site.webmanifest">
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Atkinson_Hyperlegible-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/Lexend-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Reading the outputs">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
+<meta property="og:title" content="Reading the outputs">
 <meta name="description" content="What each file a run writes holds, and how to read it.
 ">
 <meta property="og:description" content="What each file a run writes holds, and how to read it.
@@ -43,7 +47,8 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/parameters.html">Choosing parameters</a></li>
+<li><a class="dropdown-item" href="../articles/representative-run.html">A representative run</a></li>
+    <li><a class="dropdown-item" href="../articles/parameters.html">Choosing parameters</a></li>
     <li><a class="dropdown-item" href="../articles/anatomy.html">Reading the outputs</a></li>
   </ul>
 </li>
@@ -52,11 +57,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-the-model">
 <li><a class="dropdown-item" href="../MODEL_DESCRIPTION.html">Model description</a></li>
     <li><a class="dropdown-item" href="../DECISIONS.html">Design decisions</a></li>
-    <li><a class="dropdown-item" href="../VALIDATION.html">Validation</a></li>
     <li><a class="dropdown-item" href="../METRICS.html">Derived metrics</a></li>
-    <li><a class="dropdown-item" href="../IMPLEMENTATION_NOTES.html">Implementation notes</a></li>
     <li><a class="dropdown-item" href="../ROADMAP.html">Ongoing and future work</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/shaziaruybal/malariafwd/tree/main/inst/validation">Validation scripts and their results</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -97,20 +99,26 @@
     
 <p>A single <code>malariafwd</code> run writes a handful of files into
 its output directory. This vignette tours them — what each output means
-and how to explore it. It reads <code><a href="../reference/example_run.html">example_run()</a></code>, a run that
-ships with the package: 60 hosts and 150 mosquitoes for 400 days, with
-imports, case management, recrudescence and co-transmission (several
-genotypes in a bite) switched on, so that every kind of case occurs. The
-chunks that read the tree sequence need Python with tskit (see
+and how to explore it. It reads <code><a href="../reference/example_run.html">example_run()</a></code>, a demo run
+that ships with the package: 60 hosts and 150 mosquitoes for 400 days,
+with imports and case management so that every kind of case occurs
+(e.g. imported and recurdescent in addition to reinfections/relapses).
+The chunks that read the tree sequence need Python with tskit (see
 <code><a href="../reference/check_setup.html">check_setup()</a></code>).</p>
 <div class="section level2">
 <h2 id="run-one-simulation">Run one simulation<a class="anchor" aria-label="anchor" href="#run-one-simulation"></a>
 </h2>
-<p>With SLiM, a run of your own is one call (not run here):</p>
+<p>If you choose to run your own simulation and explore the outputs by
+following along, run the below code. Otherwise, start from the next
+section which reads the demo run <code><a href="../reference/example_run.html">example_run()</a></code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/vivax_params.html">vivax_params</a></span><span class="op">(</span>N_HOSTS <span class="op">=</span> <span class="fl">100</span>, N_MOSQ <span class="op">=</span> <span class="fl">250</span>, BITING_RATE <span class="op">=</span> <span class="fl">0.1</span>, SIM_DAYS <span class="op">=</span> <span class="fl">548</span><span class="op">)</span></span>
 <span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/run_sim.html">run_sim</a></span><span class="op">(</span><span class="va">p</span>, seed <span class="op">=</span> <span class="fl">1</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"anatomy"</span><span class="op">)</span><span class="op">)</span>   <span class="co"># a few seconds on a laptop</span></span></code></pre></div>
-<p>Here, the bundled run:</p>
+</div>
+<div class="section level2">
+<h2 id="start-from-the-demo-simulation">Start from the demo simulation<a class="anchor" aria-label="anchor" href="#start-from-the-demo-simulation"></a>
+</h2>
+<p>Read in the demo run, <code><a href="../reference/example_run.html">example_run()</a></code>.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/shaziaruybal/malariafwd" class="external-link">malariafwd</a></span><span class="op">)</span></span>
 <span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/example_run.html">example_run</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -123,7 +131,7 @@ chunks that read the tree sequence need Python with tskit (see
 <code>events.tsv</code> — every discrete event (infections,
 clearances, relapses, mosquito uptake …)</li>
 <li>
-<code>state.tsv</code> — per-tick state of every host and
+<code>state.tsv</code> — per-tick/daily state of every host and
 mosquito</li>
 <li>
 <code>plasmo.trees</code> — the tskit tree sequence (the genealogy
@@ -134,80 +142,237 @@ behind IBD)</li>
 run</li>
 <li>
 <code>DONE</code> — written last: when the run finished, a key of
-its parameters and seed, and the size of every file, so a directory that
-is not a whole run can be told from one that is</li>
+its parameters and seed.</li>
 </ul>
 <p><code><a href="../reference/malariafwd-outputs.html">?events.tsv</a></code> and <code><a href="../reference/malariafwd-outputs.html">?state.tsv</a></code> describe every
 column.</p>
-</div>
-<div class="section level2">
-<h2 id="the-event-log">The event log<a class="anchor" aria-label="anchor" href="#the-event-log"></a>
-</h2>
+<div class="section level3">
+<h3 id="the-event-log">The event log<a class="anchor" aria-label="anchor" href="#the-event-log"></a>
+</h3>
 <p>Every row of <code>events.tsv</code> carries an
 <code>event_type</code>. <code><a href="../reference/event_types.html">event_types()</a></code> is the
 dictionary:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/event_types.html">event_types</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                        event_type  stage ends_episode is_onset</span></span>
-<span><span class="co">#&gt;                            &lt;char&gt; &lt;char&gt;       &lt;lgcl&gt;   &lt;lgcl&gt;</span></span>
-<span><span class="co">#&gt;  1:                vh_inoculation  blood        FALSE     TRUE</span></span>
-<span><span class="co">#&gt;  2:         vh_inoculation_import  blood        FALSE     TRUE</span></span>
-<span><span class="co">#&gt;  3:           vh_inoculation_seed  blood        FALSE     TRUE</span></span>
-<span><span class="co">#&gt;  4:        vh_inoculation_no_take  blood        FALSE    FALSE</span></span>
-<span><span class="co">#&gt;  5: vh_inoculation_import_no_take  blood        FALSE    FALSE</span></span>
-<span><span class="co">#&gt;  6:         hypnozoite_activation  blood        FALSE     TRUE</span></span>
-<span><span class="co">#&gt;  7:                 recrudescence  blood        FALSE     TRUE</span></span>
-<span><span class="co">#&gt;  8:               human_clearance  blood         TRUE    FALSE</span></span>
-<span><span class="co">#&gt;  9:         case_bloodstage_clear  blood         TRUE    FALSE</span></span>
-<span><span class="co">#&gt; 10:          mda_bloodstage_clear  blood         TRUE    FALSE</span></span>
-<span><span class="co">#&gt; 11:           mda_subpatent_clear  blood        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 12:           bloodcure_subpatent  blood         TRUE    FALSE</span></span>
-<span><span class="co">#&gt; 13:               bloodcure_given  blood        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 14:                 radcure_given  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 15:               radcure_failure  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 16:             bloodcure_persist  blood        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 17:           mda_bloodcure_given  blood        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 18:             mda_radcure_given  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 19:           mda_radcure_failure  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 20:          hypnozoite_clearance  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 21:      radcure_hypnozoite_clear  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 22:          mda_hypnozoite_clear  liver        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 23:              hv_uptake_clonal vector        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 24:         hv_uptake_recombinant vector        FALSE    FALSE</span></span>
-<span><span class="co">#&gt; 25:                    mosq_death vector        FALSE    FALSE</span></span>
-<span><span class="co">#&gt;                        event_type  stage ends_episode is_onset</span></span>
-<span><span class="co">#&gt;                            &lt;char&gt; &lt;char&gt;       &lt;lgcl&gt;   &lt;lgcl&gt;</span></span>
-<span><span class="co">#&gt;                                                                                                                                                                                                    description</span></span>
-<span><span class="co">#&gt;                                                                                                                                                                                                         &lt;char&gt;</span></span>
-<span><span class="co">#&gt;  1:                                                                                                                                                             new local mosquito-borne blood-stage infection</span></span>
-<span><span class="co">#&gt;  2:                                                                                                                                                                             imported blood-stage infection</span></span>
-<span><span class="co">#&gt;  3:                                                                                                                                                            founder blood-stage infection (burn-in seeding)</span></span>
-<span><span class="co">#&gt;  4:                                                                                                 a bite established neither a blood-stage infection nor hypnozoites (P_PRIMARY failed and the batch drew 0)</span></span>
-<span><span class="co">#&gt;  5:                                                                                         an importation established neither compartment (P_PRIMARY failed and the batch drew 0), or its host was at MAX_MOI</span></span>
-<span><span class="co">#&gt;  6:                                                                                                                                       hypnozoite activates -&gt; a blood-stage relapse (clonal to its origin)</span></span>
-<span><span class="co">#&gt;  7:                                                                              a suppressed clone re-expands to patency after a failed course; mints a new genome clonal to the holder (P_RECRUD_GIVEN_FAIL)</span></span>
-<span><span class="co">#&gt;  8:                                                                                                                                                                     blood-stage infection clears naturally</span></span>
-<span><span class="co">#&gt;  9:                                                                                                                                 blood-stage infection cleared by case-based treatment (BLOODCURE_COVERAGE)</span></span>
-<span><span class="co">#&gt; 10:                                              blood-stage infection cleared by mass drug administration (MDA_TICK), also one that became patent earlier that day (the day's imports arrive after the round)</span></span>
-<span><span class="co">#&gt; 11:                                                                                    a suppressed clone cleared by MDA, so it never recrudesces; its patent episode had already ended at bloodcure_subpatent</span></span>
-<span><span class="co">#&gt; 12: a clone survived treatment but was suppressed BELOW PATENCY; the patent episode ends here and the clone recrudesces later (P_RECRUD_GIVEN_FAIL), unless an MDA round clears it first (mda_subpatent_clear)</span></span>
-<span><span class="co">#&gt; 13:                                                                                                                                               a blood-stage course is given to a host (BLOODCURE_COVERAGE)</span></span>
-<span><span class="co">#&gt; 14:                                                                                                                                        radical cure is given to a host, nested inside a blood-stage course</span></span>
-<span><span class="co">#&gt; 15:                                                                                                                            radical cure was given but the whole reservoir survived (RADCURE_MODE = person)</span></span>
-<span><span class="co">#&gt; 16:                                                                                                                a blood-stage clone survived treatment and continues at full density (P_BLOODCURE_SURVIVAL)</span></span>
-<span><span class="co">#&gt; 17:                                                                                                                       a blood-stage course is given by MDA to a host not empty at the round (MDA_COVERAGE)</span></span>
-<span><span class="co">#&gt; 18:                                                                                                                                                                               radical cure is given by MDA</span></span>
-<span><span class="co">#&gt; 19:                                                                                                                                                    MDA radical cure given but the whole reservoir survived</span></span>
-<span><span class="co">#&gt; 20:                                                                                                                                                                    a hypnozoite dies / clears in the liver</span></span>
-<span><span class="co">#&gt; 21:                                                                                                                                 hypnozoite reservoir thinned by case-based radical cure (RADCURE_COVERAGE)</span></span>
-<span><span class="co">#&gt; 22:                                                                                                                                                                        hypnozoite reservoir thinned by MDA</span></span>
-<span><span class="co">#&gt; 23:                                                                                                                                                        mosquito takes up a clonal (selfed) oocyst genotype</span></span>
-<span><span class="co">#&gt; 24:                                                                                                                                               mosquito takes up a recombinant (outcrossed) oocyst genotype</span></span>
-<span><span class="co">#&gt; 25:                                                                                                                       a parasite genome lost when an infected mosquito dies: one row per genome it carried</span></span>
-<span><span class="co">#&gt;                                                                                                                                                                                                    description</span></span>
-<span><span class="co">#&gt;                                                                                                                                                                                                         &lt;char&gt;</span></span>
-<span></span>
-<span><span class="va">ev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_events.html">load_events</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>                 <span class="co"># a data.table</span></span>
+<code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="../reference/event_types.html">event_types</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="11%">
+<col width="2%">
+<col width="4%">
+<col width="3%">
+<col width="77%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">event_type</th>
+<th align="left">stage</th>
+<th align="left">ends_episode</th>
+<th align="left">is_onset</th>
+<th align="left">description</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">vh_inoculation</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">TRUE</td>
+<td align="left">new local mosquito-borne blood-stage infection</td>
+</tr>
+<tr class="even">
+<td align="left">vh_inoculation_import</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">TRUE</td>
+<td align="left">imported blood-stage infection</td>
+</tr>
+<tr class="odd">
+<td align="left">vh_inoculation_seed</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">TRUE</td>
+<td align="left">founder blood-stage infection (burn-in seeding)</td>
+</tr>
+<tr class="even">
+<td align="left">vh_inoculation_no_take</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a bite established neither a blood-stage infection nor
+hypnozoites (P_PRIMARY failed and the batch drew 0)</td>
+</tr>
+<tr class="odd">
+<td align="left">vh_inoculation_import_no_take</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">an importation established neither compartment
+(P_PRIMARY failed and the batch drew 0), or its host was at MAX_MOI</td>
+</tr>
+<tr class="even">
+<td align="left">hypnozoite_activation</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">TRUE</td>
+<td align="left">hypnozoite activates -&gt; a blood-stage relapse
+(clonal to its origin)</td>
+</tr>
+<tr class="odd">
+<td align="left">recrudescence</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">TRUE</td>
+<td align="left">a suppressed clone re-expands to patency after a failed
+course; mints a new genome clonal to the holder
+(P_RECRUD_GIVEN_FAIL)</td>
+</tr>
+<tr class="even">
+<td align="left">human_clearance</td>
+<td align="left">blood</td>
+<td align="left">TRUE</td>
+<td align="left">FALSE</td>
+<td align="left">blood-stage infection clears naturally</td>
+</tr>
+<tr class="odd">
+<td align="left">case_bloodstage_clear</td>
+<td align="left">blood</td>
+<td align="left">TRUE</td>
+<td align="left">FALSE</td>
+<td align="left">blood-stage infection cleared by case-based treatment
+(BLOODCURE_COVERAGE)</td>
+</tr>
+<tr class="even">
+<td align="left">mda_bloodstage_clear</td>
+<td align="left">blood</td>
+<td align="left">TRUE</td>
+<td align="left">FALSE</td>
+<td align="left">blood-stage infection cleared by mass drug
+administration (MDA_TICK), also one that became patent earlier that day
+(the day’s imports arrive after the round)</td>
+</tr>
+<tr class="odd">
+<td align="left">mda_subpatent_clear</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a suppressed clone cleared by MDA, so it never
+recrudesces; its patent episode had already ended at
+bloodcure_subpatent</td>
+</tr>
+<tr class="even">
+<td align="left">bloodcure_subpatent</td>
+<td align="left">blood</td>
+<td align="left">TRUE</td>
+<td align="left">FALSE</td>
+<td align="left">a clone survived treatment but was suppressed BELOW
+PATENCY; the patent episode ends here and the clone recrudesces later
+(P_RECRUD_GIVEN_FAIL), unless an MDA round clears it first
+(mda_subpatent_clear)</td>
+</tr>
+<tr class="odd">
+<td align="left">bloodcure_given</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a blood-stage course is given to a host
+(BLOODCURE_COVERAGE)</td>
+</tr>
+<tr class="even">
+<td align="left">radcure_given</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">radical cure is given to a host, nested inside a
+blood-stage course</td>
+</tr>
+<tr class="odd">
+<td align="left">radcure_failure</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">radical cure was given but the whole reservoir survived
+(RADCURE_MODE = person)</td>
+</tr>
+<tr class="even">
+<td align="left">bloodcure_persist</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a blood-stage clone survived treatment and continues at
+full density (P_BLOODCURE_SURVIVAL)</td>
+</tr>
+<tr class="odd">
+<td align="left">mda_bloodcure_given</td>
+<td align="left">blood</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a blood-stage course is given by MDA to a host not
+empty at the round (MDA_COVERAGE)</td>
+</tr>
+<tr class="even">
+<td align="left">mda_radcure_given</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">radical cure is given by MDA</td>
+</tr>
+<tr class="odd">
+<td align="left">mda_radcure_failure</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">MDA radical cure given but the whole reservoir
+survived</td>
+</tr>
+<tr class="even">
+<td align="left">hypnozoite_clearance</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a hypnozoite dies / clears in the liver</td>
+</tr>
+<tr class="odd">
+<td align="left">radcure_hypnozoite_clear</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">hypnozoite reservoir thinned by case-based radical cure
+(RADCURE_COVERAGE)</td>
+</tr>
+<tr class="even">
+<td align="left">mda_hypnozoite_clear</td>
+<td align="left">liver</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">hypnozoite reservoir thinned by MDA</td>
+</tr>
+<tr class="odd">
+<td align="left">hv_uptake_clonal</td>
+<td align="left">vector</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">mosquito takes up a clonal (selfed) oocyst
+genotype</td>
+</tr>
+<tr class="even">
+<td align="left">hv_uptake_recombinant</td>
+<td align="left">vector</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">mosquito takes up a recombinant (outcrossed) oocyst
+genotype</td>
+</tr>
+<tr class="odd">
+<td align="left">mosq_death</td>
+<td align="left">vector</td>
+<td align="left">FALSE</td>
+<td align="left">FALSE</td>
+<td align="left">a parasite genome lost when an infected mosquito dies:
+one row per genome it carried</td>
+</tr>
+</tbody>
+</table>
+<p>The events object is read as a <code>data.table</code>.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ev</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_events.html">load_events</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>                 <span class="co"># a data.table</span></span>
 <span><span class="va">ev</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">event_type</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">N</span><span class="op">)</span><span class="op">]</span>   <span class="co"># how many of each event type</span></span>
 <span><span class="co">#&gt;                   event_type     N</span></span>
 <span><span class="co">#&gt;                       &lt;char&gt; &lt;int&gt;</span></span>
@@ -237,9 +402,10 @@ origins: <code>relapse</code> (a hypnozoite activated),
 was suppressed below patency, and re-expanded). The fourth only appears
 when treatment can fail <em>and</em>
 <code>P_RECRUD_GIVEN_FAIL &gt; 0</code>. At the shipped defaults there
-is no treatment at all, so a default run shows three; the example run
-has case management with recrudescence on, so it shows all four:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+is no treatment at all, so a default run shows three classification
+types. The example demo run has case management with recrudescence on,
+so it shows all four:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/classify_cases.html">classify_cases</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span></span>
 <span><span class="va">cs</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">origin</span><span class="op">]</span></span>
 <span><span class="co">#&gt;               origin     N</span></span>
@@ -252,7 +418,7 @@ has case management with recrudescence on, so it shows all four:</p>
 <code><a href="../reference/recurrences.html">recurrences()</a></code> pairs each with the host’s earlier episodes,
 with both sides’ true origins; <code><a href="../reference/episodes.html">episodes()</a></code> gives every
 clone’s span.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recurrences.html">recurrences</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span></span>
 <span><span class="va">rec</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">origin</span>, <span class="va">prior_origin</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                origin      prior_origin     N</span></span>
@@ -272,98 +438,230 @@ clone’s span.</p>
 <span><span class="co">#&gt; 13: local reinfection     recrudescence     3</span></span>
 <span><span class="co">#&gt; 14:          imported          imported     1</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="epidemiology-over-time">Epidemiology over time<a class="anchor" aria-label="anchor" href="#epidemiology-over-time"></a>
-</h2>
+<div class="section level3">
+<h3 id="epidemiology-over-time">Epidemiology over time<a class="anchor" aria-label="anchor" href="#epidemiology-over-time"></a>
+</h3>
 <p><code><a href="../reference/summarise_run.html">summarise_run()</a></code> gives prevalence, the complexity of
 infection (COI, the distinct lineages in an infected host), the
 entomological inoculation rate (EIR), the force of infection from bites
 and imports (FOI) and the molecular force of blood-stage infection,
 which adds the relapses (molFOB):</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/summarise_run.html">summarise_run</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>     <span class="co"># over the second half of the run</span></span>
-<span><span class="co">#&gt;    from_tick to_tick n_days exclude_masked extinct extinct_tick never_started</span></span>
-<span><span class="co">#&gt;        &lt;int&gt;   &lt;int&gt;  &lt;int&gt;         &lt;lgcl&gt;  &lt;lgcl&gt;        &lt;int&gt;        &lt;lgcl&gt;</span></span>
-<span><span class="co">#&gt; 1:       201     400    200          FALSE   FALSE           NA         FALSE</span></span>
-<span><span class="co">#&gt;    prevalence_frac coi_mean coi_median polyclonal_frac hypnozoites_per_host</span></span>
-<span><span class="co">#&gt;              &lt;num&gt;    &lt;num&gt;      &lt;num&gt;           &lt;num&gt;                &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:       0.2503333 1.338549          1       0.2563249             1.705667</span></span>
-<span><span class="co">#&gt;    eir_per_py foi_per_py molfob_clones_per_py molfob_episodes_per_py</span></span>
-<span><span class="co">#&gt;         &lt;num&gt;      &lt;num&gt;                &lt;num&gt;                  &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:   3.680417       2.92             6.722083               6.782917</span></span>
-<span><span class="co">#&gt;    relapses_per_py_at_risk relapse_frac_episodes relapse_frac_acquisitions</span></span>
-<span><span class="co">#&gt;                      &lt;num&gt;                 &lt;num&gt;                     &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:                 5.55657             0.5605381                 0.5656109</span></span>
-<span><span class="co">#&gt;    imported_frac n_imported n_local_reinfection n_relapse n_relapse_masked</span></span>
-<span><span class="co">#&gt;            &lt;num&gt;      &lt;int&gt;               &lt;int&gt;     &lt;int&gt;            &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:     0.1354167         13                  83       125               69</span></span>
-<span><span class="co">#&gt;    n_recrudescence n_bloodstage_courses person_years person_years_at_risk</span></span>
-<span><span class="co">#&gt;              &lt;int&gt;                &lt;int&gt;        &lt;num&gt;                &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:               2                   58     32.87671             22.49589</span></span>
-<span><span class="va">fo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/force_of_infection.html">force_of_infection</a></span><span class="op">(</span><span class="va">run</span>, split_imported <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">fo</span><span class="op">[</span><span class="va">win</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">180</span>, <span class="fl">390</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span><span class="va">win</span>, <span class="va">origin</span>, <span class="va">n</span><span class="op">)</span><span class="op">]</span>   <span class="co"># new cases in three 30-day windows, by origin</span></span>
-<span><span class="co">#&gt; Key: &lt;win&gt;</span></span>
-<span><span class="co">#&gt;       win            origin     n</span></span>
-<span><span class="co">#&gt;     &lt;int&gt;            &lt;fctr&gt; &lt;int&gt;</span></span>
-<span><span class="co">#&gt;  1:     0          imported     1</span></span>
-<span><span class="co">#&gt;  2:     0 local reinfection     2</span></span>
-<span><span class="co">#&gt;  3:     0           relapse     0</span></span>
-<span><span class="co">#&gt;  4:     0     recrudescence     0</span></span>
-<span><span class="co">#&gt;  5:   180          imported     1</span></span>
-<span><span class="co">#&gt;  6:   180 local reinfection     6</span></span>
-<span><span class="co">#&gt;  7:   180           relapse     6</span></span>
-<span><span class="co">#&gt;  8:   180     recrudescence     1</span></span>
-<span><span class="co">#&gt;  9:   390          imported     0</span></span>
-<span><span class="co">#&gt; 10:   390 local reinfection     6</span></span>
-<span><span class="co">#&gt; 11:   390           relapse     6</span></span>
-<span><span class="co">#&gt; 12:   390     recrudescence     0</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="who-infected-whom">Who infected whom<a class="anchor" aria-label="anchor" href="#who-infected-whom"></a>
-</h2>
-<p>Every local infection has a true infector: the genome a mosquito took
-up before the bite. A bite can also leave hypnozoites, so a link runs to
-each relapse the bite causes later, often months on.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/summarise_run.html">summarise_run</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>     <span class="co"># over the second half of the run (assuming first half is burn-in)</span></span>
+<span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span>,</span>
+<span>                        value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">s</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>             row.names <span class="op">=</span> <span class="cn">FALSE</span>, col.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Metric"</span>, <span class="st">"Value"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Metric</th>
+<th align="left">Value</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">from_tick</td>
+<td align="left">201</td>
+</tr>
+<tr class="even">
+<td align="left">to_tick</td>
+<td align="left">400</td>
+</tr>
+<tr class="odd">
+<td align="left">n_days</td>
+<td align="left">200</td>
+</tr>
+<tr class="even">
+<td align="left">exclude_masked</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="odd">
+<td align="left">extinct</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="even">
+<td align="left">extinct_tick</td>
+<td align="left">NA</td>
+</tr>
+<tr class="odd">
+<td align="left">never_started</td>
+<td align="left">FALSE</td>
+</tr>
+<tr class="even">
+<td align="left">prevalence_frac</td>
+<td align="left">0.25</td>
+</tr>
+<tr class="odd">
+<td align="left">coi_mean</td>
+<td align="left">1.34</td>
+</tr>
+<tr class="even">
+<td align="left">coi_median</td>
+<td align="left">1</td>
+</tr>
+<tr class="odd">
+<td align="left">polyclonal_frac</td>
+<td align="left">0.256</td>
+</tr>
+<tr class="even">
+<td align="left">hypnozoites_per_host</td>
+<td align="left">1.71</td>
+</tr>
+<tr class="odd">
+<td align="left">eir_per_py</td>
+<td align="left">3.68</td>
+</tr>
+<tr class="even">
+<td align="left">foi_per_py</td>
+<td align="left">2.92</td>
+</tr>
+<tr class="odd">
+<td align="left">molfob_clones_per_py</td>
+<td align="left">6.72</td>
+</tr>
+<tr class="even">
+<td align="left">molfob_episodes_per_py</td>
+<td align="left">6.78</td>
+</tr>
+<tr class="odd">
+<td align="left">relapses_per_py_at_risk</td>
+<td align="left">5.56</td>
+</tr>
+<tr class="even">
+<td align="left">relapse_frac_episodes</td>
+<td align="left">0.561</td>
+</tr>
+<tr class="odd">
+<td align="left">relapse_frac_acquisitions</td>
+<td align="left">0.566</td>
+</tr>
+<tr class="even">
+<td align="left">imported_frac</td>
+<td align="left">0.135</td>
+</tr>
+<tr class="odd">
+<td align="left">n_imported</td>
+<td align="left">13</td>
+</tr>
+<tr class="even">
+<td align="left">n_local_reinfection</td>
+<td align="left">83</td>
+</tr>
+<tr class="odd">
+<td align="left">n_relapse</td>
+<td align="left">125</td>
+</tr>
+<tr class="even">
+<td align="left">n_relapse_masked</td>
+<td align="left">69</td>
+</tr>
+<tr class="odd">
+<td align="left">n_recrudescence</td>
+<td align="left">2</td>
+</tr>
+<tr class="even">
+<td align="left">n_bloodstage_courses</td>
+<td align="left">58</td>
+</tr>
+<tr class="odd">
+<td align="left">person_years</td>
+<td align="left">32.9</td>
+</tr>
+<tr class="even">
+<td align="left">person_years_at_risk</td>
+<td align="left">22.5</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="../reference/force_of_infection.html">force_of_infection()</a></code> counts the new cases in each 30-day
+window of the run, by origin (<code>bin</code> sets the width):
+<code>n</code> is the count and <code>rate</code> the same per
+host-year. Imports and local reinfections together give the force of
+infection (FOI); adding relapses gives the molecular force of
+blood-stage infection (molFOB). Recrudescences are listed too, but they
+re-expand a clone already counted, so they are part of neither.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">foi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/force_of_infection.html">force_of_infection</a></span><span class="op">(</span><span class="va">run</span>, split_imported <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">foi</span>, <span class="fl">10</span><span class="op">)</span>   </span>
+<span><span class="co">#&gt; Key: &lt;win&gt;</span></span>
+<span><span class="co">#&gt;       win            origin     n  days      rate is_acquisition</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;            &lt;fctr&gt; &lt;int&gt; &lt;int&gt;     &lt;num&gt;         &lt;lgcl&gt;</span></span>
+<span><span class="co">#&gt;  1:     0          imported     1    29 0.2097701           TRUE</span></span>
+<span><span class="co">#&gt;  2:     0 local reinfection     2    29 0.4195402           TRUE</span></span>
+<span><span class="co">#&gt;  3:     0           relapse     0    29 0.0000000           TRUE</span></span>
+<span><span class="co">#&gt;  4:     0     recrudescence     0    29 0.0000000          FALSE</span></span>
+<span><span class="co">#&gt;  5:    30          imported     3    30 0.6083333           TRUE</span></span>
+<span><span class="co">#&gt;  6:    30 local reinfection     3    30 0.6083333           TRUE</span></span>
+<span><span class="co">#&gt;  7:    30           relapse     4    30 0.8111111           TRUE</span></span>
+<span><span class="co">#&gt;  8:    30     recrudescence     0    30 0.0000000          FALSE</span></span>
+<span><span class="co">#&gt;  9:    60          imported     2    30 0.4055556           TRUE</span></span>
+<span><span class="co">#&gt; 10:    60 local reinfection     5    30 1.0138889           TRUE</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="who-infected-whom">Who infected whom<a class="anchor" aria-label="anchor" href="#who-infected-whom"></a>
+</h3>
+<p>Every infection in the simulation has a true ‘ground-truth’ infector:
+the genome(s) a mosquito took up before the bite. A bite can also seed
+hypnozoites, so the true infector refers to the original inoculation
+event. Only local infections are target ‘infectees’. Imports, founders,
+the relapses of an import’s batch and recrudescences never are, though
+each can be a source infector.</p>
+<p>The funcion <code><a href="../reference/transmission_links.html">transmission_links()</a></code> counts the number of
+secondary infections each infector caused, by the kind of transmission:
+through a bite’s blood stage (“direct”), or a relapse (“liver”).</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">links</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/transmission_links.html">transmission_links</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span></span>
 <span><span class="va">links</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>infected <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">weight</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">kind</span><span class="op">]</span>     <span class="co"># through a bite's blood stage, or a relapse</span></span>
 <span><span class="co">#&gt;      kind infected</span></span>
 <span><span class="co">#&gt;    &lt;char&gt;    &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1: direct      113</span></span>
-<span><span class="co">#&gt; 2:  liver      132</span></span>
-<span><span class="fu"><a href="../reference/rc_by_origin.html">rc_by_origin</a></span><span class="op">(</span><span class="va">run</span>, from <span class="op">=</span> <span class="fl">100</span>, followup <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>    <span class="co"># secondary cases per case, by true origin</span></span>
-<span><span class="co">#&gt;               origin n_cases n_secondary       Rc onward_frac</span></span>
-<span><span class="co">#&gt;               &lt;fctr&gt;   &lt;int&gt;       &lt;num&gt;    &lt;num&gt;       &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:          imported       9         0.0 0.000000   0.0000000</span></span>
-<span><span class="co">#&gt; 2: local reinfection      35        50.5 1.442857   0.3714286</span></span>
-<span><span class="co">#&gt; 3:           relapse      67        81.0 1.208955   0.2985075</span></span>
-<span><span class="co">#&gt; 4:     recrudescence       3         0.0 0.000000   0.0000000</span></span></code></pre></div>
+<span><span class="co">#&gt; 2:  liver      132</span></span></code></pre></div>
+<p><code><a href="../reference/rc_by_origin.html">rc_by_origin()</a></code> counts the mean number of secondary cases
+each case caused, by the case’s true origin.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/rc_by_origin.html">rc_by_origin</a></span><span class="op">(</span><span class="va">run</span>, from <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>  </span>
+<span><span class="co">#&gt;               origin n_cases n_secondary        Rc onward_frac</span></span>
+<span><span class="co">#&gt;               &lt;fctr&gt;   &lt;int&gt;       &lt;num&gt;     &lt;num&gt;       &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:          imported      16           2 0.1250000   0.0625000</span></span>
+<span><span class="co">#&gt; 2: local reinfection     102          64 0.6274510   0.1862745</span></span>
+<span><span class="co">#&gt; 3:           relapse     151         119 0.7880795   0.2185430</span></span>
+<span><span class="co">#&gt; 4:     recrudescence       5           0 0.0000000   0.0000000</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="a-single-hosts-trajectory">A single host’s trajectory<a class="anchor" aria-label="anchor" href="#a-single-hosts-trajectory"></a>
-</h2>
+<div class="section level3">
+<h3 id="a-single-hosts-trajectory">A single host’s trajectory<a class="anchor" aria-label="anchor" href="#a-single-hosts-trajectory"></a>
+</h3>
 <p><code>state.tsv</code> records every host each tick. Take the host
 with the most relapses and plot its blood-stage clones, a colour for
 each lineage, and its dormant hypnozoites through time:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">st</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_state.html">load_state</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>      <span class="co"># each host's state, day by day</span></span>
-<span><span class="va">h</span>  <span class="op">&lt;-</span> <span class="va">ev</span><span class="op">[</span><span class="va">event_type</span> <span class="op">==</span> <span class="st">"hypnozoite_activation"</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">human_id</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">N</span><span class="op">)</span>, <span class="va">human_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
+<p>Use <code>plot_host_trajectory</code> to quickly inspect the
+trajectory for one host. In this example we choose those with the most
+relapses as an illustrative example.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">st</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_state.html">load_state</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>      <span class="co"># each host's state, day by day</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">h</span>  <span class="op">&lt;-</span> <span class="va">ev</span><span class="op">[</span><span class="va">event_type</span> <span class="op">==</span> <span class="st">"hypnozoite_activation"</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">human_id</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">N</span><span class="op">)</span>, <span class="va">human_id</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="fu"><a href="../reference/plot_host_trajectory.html">plot_host_trajectory</a></span><span class="op">(</span><span class="va">run</span>, host_id <span class="op">=</span> <span class="va">h</span><span class="op">)</span></span></code></pre></div>
-<p><img src="anatomy_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="100%"></p>
-<p>Hosts by state over time: uninfected, patent without or with
-hypnozoites, subpatent only, and hypnozoites only:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_host_state_prevalence.html">plot_host_state_prevalence</a></span><span class="op">(</span><span class="fu"><a href="../reference/host_state_prevalence.html">host_state_prevalence</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="anatomy_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="100%"></p>
+<p><img src="anatomy_files/figure-html/unnamed-chunk-13-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
-<div class="section level2">
-<h2 id="the-reservoir-and-relapses">The reservoir and relapses<a class="anchor" aria-label="anchor" href="#the-reservoir-and-relapses"></a>
-</h2>
+<div class="section level3">
+<h3 id="all-hosts-states-over-time">All hosts’ states over time<a class="anchor" aria-label="anchor" href="#all-hosts-states-over-time"></a>
+</h3>
+<p>Use <code><a href="../reference/plot_host_state_prevalence.html">plot_host_state_prevalence()</a></code> to plot the prevalence
+of different host states over time. Hosts by state over time:
+uninfected, patent without or with hypnozoites, subpatent only, and
+hypnozoites only:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_host_state_prevalence.html">plot_host_state_prevalence</a></span><span class="op">(</span><span class="fu"><a href="../reference/host_state_prevalence.html">host_state_prevalence</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="anatomy_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="100%"></p>
+</div>
+<div class="section level3">
+<h3 id="the-reservoir-and-relapses">The reservoir and relapses<a class="anchor" aria-label="anchor" href="#the-reservoir-and-relapses"></a>
+</h3>
 <p>The hypnozoite reservoir is the model’s distinctive,
-otherwise-unobservable compartment:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">st</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_state.html">load_state</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span></span>
-<span><span class="va">hs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="../reference/host_state_prevalence.html">host_state_prevalence</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">tick</span>, <span class="va">hypnozoites_per_host</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+otherwise-unobservable compartment. You can access it through
+<code><a href="../reference/host_state_prevalence.html">host_state_prevalence()</a></code>, which counts the mean number of
+hypnozoites per host each day. The mean is over all hosts, not just
+those with hypnozoites.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">hs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="../reference/host_state_prevalence.html">host_state_prevalence</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">tick</span>, <span class="va">hypnozoites_per_host</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">hs</span><span class="op">[</span><span class="va">tick</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">50</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span>                          <span class="co"># mean hypnozoites per host, every 50 days</span></span>
 <span><span class="co">#&gt;     tick hypnozoites_per_host</span></span>
 <span><span class="co">#&gt;    &lt;int&gt;                &lt;num&gt;</span></span>
@@ -374,8 +672,14 @@ otherwise-unobservable compartment:</p>
 <span><span class="co">#&gt; 5:   250            0.8000000</span></span>
 <span><span class="co">#&gt; 6:   300            1.8833333</span></span>
 <span><span class="co">#&gt; 7:   350            2.4333333</span></span>
-<span><span class="co">#&gt; 8:   400            2.3000000</span></span>
-<span><span class="fu"><a href="../reference/relapse_fraction.html">relapse_fraction</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span>                         <span class="co"># two readings, per episode and per acquisition: equal unless recrudescence is on</span></span>
+<span><span class="co">#&gt; 8:   400            2.3000000</span></span></code></pre></div>
+<p><code><a href="../reference/relapse_fraction.html">relapse_fraction()</a></code> counts the fraction of all
+blood-stage infections that are relapses, and
+<code><a href="../reference/coi_distribution.html">coi_distribution()</a></code> counts the complexity of infection (COI)
+over the infected host-days. Both are summary statistics of the run’s
+epidemiology.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/relapse_fraction.html">relapse_fraction</a></span><span class="op">(</span><span class="va">ev</span><span class="op">)</span>                         <span class="co"># two readings, per episode and per acquisition: equal unless recrudescence is on</span></span>
 <span><span class="co">#&gt;    n_relapse n_new_infection n_recrudescence relapse_frac_episodes</span></span>
 <span><span class="co">#&gt;        &lt;int&gt;           &lt;int&gt;           &lt;int&gt;                 &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1:       158             136               5             0.5284281</span></span>
@@ -390,74 +694,106 @@ otherwise-unobservable compartment:</p>
 <span><span class="co">#&gt; 3:          3   132 0.027216495</span></span>
 <span><span class="co">#&gt; 4:          4    47 0.009690722</span></span>
 <span><span class="co">#&gt; 5:          5     9 0.001855670</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_relapse_km.html">plot_relapse_km</a></span><span class="op">(</span><span class="fu"><a href="../reference/time_to_relapse.html">time_to_relapse</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span><span class="op">)</span>        <span class="co"># time to each batch's first relapse (Kaplan-Meier)</span></span></code></pre></div>
-<p><img src="anatomy_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
-<div class="section level2">
-<h2 id="ground-truth-relatedness">Ground-truth relatedness<a class="anchor" aria-label="anchor" href="#ground-truth-relatedness"></a>
-</h2>
-<p>Because the full genealogy is recorded, identity-by-descent is exact
-rather than inferred:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="section level3">
+<h3 id="relapse-timing">Relapse timing<a class="anchor" aria-label="anchor" href="#relapse-timing"></a>
+</h3>
+<p>The time from a batch’s inoculation to its first relapse is a key
+epidemiological quantity. <code><a href="../reference/time_to_relapse.html">time_to_relapse()</a></code> gives the days
+to each batch’s first relapse, and <code><a href="../reference/plot_relapse_km.html">plot_relapse_km()</a></code> draws
+the Kaplan-Meier survival curve of those times.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_relapse_km.html">plot_relapse_km</a></span><span class="op">(</span><span class="fu"><a href="../reference/time_to_relapse.html">time_to_relapse</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span><span class="op">)</span>        <span class="co"># time to each batch's first relapse (Kaplan-Meier)</span></span></code></pre></div>
+<p><img src="anatomy_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="100%"></p>
+</div>
+<div class="section level3">
+<h3 id="ground-truth-identity-by-descent-ibd">Ground-truth identity-by-descent (IBD)<a class="anchor" aria-label="anchor" href="#ground-truth-identity-by-descent-ibd"></a>
+</h3>
+<p>You can use <code>event_type</code> to access different
+stratifications of IBD, for instance use
+<code>event_type == hypnozoite_activation</code> to get the IBD between
+each relapse and its batch of origin. The <code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code>
+function computes the IBD for a set of pairs, and
+<code><a href="../reference/ibd_lookup.html">ibd_lookup()</a></code> returns the IBD for a specific pair. The below
+example shows that each relapse is fully clonal (IBD 1) with its batch
+of origin.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rel</span> <span class="op">&lt;-</span> <span class="va">ev</span><span class="op">[</span><span class="va">event_type</span> <span class="op">==</span> <span class="st">"hypnozoite_activation"</span> <span class="op">&amp;</span> <span class="va">parent1_pedigree_id</span> <span class="op">!=</span> <span class="op">-</span><span class="fl">1</span><span class="op">]</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ibd_pairs.html">ibd_pairs</a></span><span class="op">(</span><span class="va">run</span>, pairs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>a <span class="op">=</span> <span class="va">rel</span><span class="op">$</span><span class="va">pedigree_id</span>, b <span class="op">=</span> <span class="va">rel</span><span class="op">$</span><span class="va">parent1_pedigree_id</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/ibd_lookup.html">ibd_lookup</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">rel</span><span class="op">$</span><span class="va">pedigree_id</span>, <span class="va">rel</span><span class="op">$</span><span class="va">parent1_pedigree_id</span><span class="op">)</span><span class="op">)</span>   <span class="co"># each relapse vs its batch: IBD 1</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
 <span><span class="co">#&gt;       1       1       1       1       1       1</span></span></code></pre></div>
-<p>Only the listed pairs are computed. To compare every pair among a set
-of genomes, pass <code>ids</code> instead, which costs the square of
-their number.</p>
-<p>The relatedness of the newly acquired infections follows
-transmission, quarter by quarter:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/new_infection_diversity.html">new_infection_diversity</a></span><span class="op">(</span><span class="va">run</span>, bin <span class="op">=</span> <span class="fl">90</span>, cap <span class="op">=</span> <span class="fl">40</span><span class="op">)</span>   <span class="co"># mean IBD, clonal share and lineages, by quarter</span></span>
+<p>You may also want to compare the IBD between all pairs of genomes in
+a run, which can be done by passing <code>ids</code> to
+<code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code>. This will compute the IBD for every pair among
+the specified genomes, but note that this operation has a computational
+cost that scales with the square of the number of genomes (not shown
+here).</p>
+<p>The relatedness of the newly acquired infections follows transmission
+and you can use <code><a href="../reference/new_infection_diversity.html">new_infection_diversity()</a></code> to see how the
+mean IBD, clonal share and lineages change over time. The below example
+shows these statistics by quarter (90 days) of the run.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/new_infection_diversity.html">new_infection_diversity</a></span><span class="op">(</span><span class="va">run</span>, bin <span class="op">=</span> <span class="fl">90</span><span class="op">)</span>   <span class="co"># mean IBD, clonal share and lineages, by quarter</span></span>
 <span><span class="co">#&gt;      win  days     n n_pairs   mean_ibd clonal_frac n_lineages</span></span>
 <span><span class="co">#&gt;    &lt;int&gt; &lt;int&gt; &lt;int&gt;   &lt;int&gt;      &lt;num&gt;       &lt;num&gt;      &lt;int&gt;</span></span>
 <span><span class="co">#&gt; 1:   180    69     9      36 0.05555556  0.05555556          7</span></span>
-<span><span class="co">#&gt; 2:   270    90    40     780 0.17065198  0.16666667         26</span></span>
+<span><span class="co">#&gt; 2:   270    90    64    2016 0.14273532  0.14136905         34</span></span>
 <span><span class="co">#&gt; 3:   360    41    23     253 0.16558117  0.18972332         13</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="seeing-the-relatedness-not-just-the-number">Seeing the relatedness, not just the number<a class="anchor" aria-label="anchor" href="#seeing-the-relatedness-not-just-the-number"></a>
-</h2>
-<p><code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code> gives one number per pair.
-<code><a href="../reference/ibd_segments.html">ibd_segments()</a></code> gives the stretches behind it, and
+<div class="section level3">
+<h3 id="plotting-ibd">Plotting IBD<a class="anchor" aria-label="anchor" href="#plotting-ibd"></a>
+</h3>
+<p><code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code> returns the pairwise IBD.
+<code><a href="../reference/ibd_segments.html">ibd_segments()</a></code> gives the segment lengths in IBD, and
 <code><a href="../reference/plot_ibd_pair.html">plot_ibd_pair()</a></code> draws them along the chromosomes. Its
-<code>group</code> sets kinds of pair side by side: a clonal pair (or a
-relapse against its origin) is shared end to end, same-oocyst siblings
-show a recombination mosaic, unrelated genomes share nothing:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code>group</code> sets kinds of pair side by side, e.g. a clonal pair
+(or a relapse against its origin) is shared end to end, same-oocyst
+siblings show a recombination mosaic, unrelated genomes share
+nothing.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/ibd_truth_pairs.html">ibd_truth_pairs</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>   <span class="co"># pairs whose true relationship the event log gives</span></span>
 <span><span class="va">show</span> <span class="op">&lt;-</span> <span class="va">tp</span><span class="op">[</span><span class="va">cls</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"relapse vs its origin"</span>, <span class="st">"same-oocyst sibs"</span>, <span class="st">"distinct founders"</span><span class="op">)</span>,</span>
 <span>           <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="fl">2</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">cls</span><span class="op">]</span></span>
 <span><span class="fu"><a href="../reference/plot_ibd_pair.html">plot_ibd_pair</a></span><span class="op">(</span><span class="va">run</span>, <span class="va">show</span><span class="op">$</span><span class="va">a</span>, <span class="va">show</span><span class="op">$</span><span class="va">b</span>, group <span class="op">=</span> <span class="va">show</span><span class="op">$</span><span class="va">cls</span><span class="op">)</span></span></code></pre></div>
-<p><img src="anatomy_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="100%"></p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="co"># and the model-validation view: IBD by known relationship against the textbook rungs</span></span>
+<p><img src="anatomy_files/figure-html/unnamed-chunk-20-1.png" class="r-plt" alt="" width="100%"></p>
+<p>Over the entire simulation, you can also plot the relatedness
+distribution, which shows the IBD by ground-truth relationships
+(e.g. clones, siblings, unrelated). This is useful for model validation
+and understanding how well the simulation captures the expected
+relatedness patterns.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># and the model-validation view: IBD by known relationships</span></span>
 <span><span class="fu"><a href="../reference/plot_relatedness_ladder.html">plot_relatedness_ladder</a></span><span class="op">(</span><span class="va">tp</span><span class="op">)</span></span></code></pre></div>
-<p><img src="anatomy_files/figure-html/unnamed-chunk-15-2.png" class="r-plt" alt="" width="100%"></p>
+<p><img src="anatomy_files/figure-html/unnamed-chunk-21-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
-<div class="section level2">
-<h2 id="the-ancestral-recombination-graph-arg">The ancestral recombination graph (ARG)<a class="anchor" aria-label="anchor" href="#the-ancestral-recombination-graph-arg"></a>
-</h2>
-<p>The model is neutral (mutation rate 0), so every <em>site</em>
-statistic is zero; tskit’s <strong>branch</strong> mode measures the
-genealogy directly. One caveat matters: the recorded genealogy is a
-<strong>forest</strong> – each founder lineage and each import is an
-independent root, so most pairs never coalesce. Branch
-<em>divergence</em> therefore does not behave as a relatedness measure
-here; use <code><a href="../reference/arg_tmrca.html">arg_tmrca()</a></code>, which reports the time to the common
-ancestor together with <code>coalesced</code>, the fraction of the
-genome over which one exists.</p>
-<p><code>tmrca</code> is a <strong>depth</strong> – ticks from the older
-of the two genomes back to their shared ancestor – so a relapse and the
-hypnozoite it activated from give 0 no matter when in the run they
-occurred. The raw tskit node time (ticks before the <em>end of the
-run</em>) is reported separately as <code>tmrca_node_time</code>; it
-moves with sampling date rather than with relatedness.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="section level3">
+<h3 id="the-ancestral-recombination-graph-arg">The ancestral recombination graph (ARG)<a class="anchor" aria-label="anchor" href="#the-ancestral-recombination-graph-arg"></a>
+</h3>
+<p>In the current model, there is no mutation and the simulation is
+completely neutral. This means that in current model outputs every site
+statistic is zero and <code>tskit</code>’s branch mode measures the
+genealogy directly.</p>
+<p>One caveat matters: SLiM forward simulations produce a genealogy
+where the lineages have not coalesced and often the recorded genealogy
+is a forest, i.e. each founder lineage and each import is an independent
+root, so most pairs never coalesce. Branch divergence therefore does not
+behave as a relatedness measure here, use <code><a href="../reference/arg_tmrca.html">arg_tmrca()</a></code>,
+which reports the time to the common ancestor together with
+<code>coalesced</code>, the fraction of the genome over which one
+exists.</p>
+<p><code>tmrca</code> is a depth (i.e. ticks from the older of the two
+genomes back to their shared ancestor), so a relapse and the hypnozoite
+it activated from give 0 no matter when in the run they occurred. The
+raw tskit node time (ticks before the <em>end of the run</em>) is
+reported separately as <code>tmrca_node_time</code>; it moves with
+sampling date rather than with relatedness.</p>
+<p>This is still under active development, including
+<code>tskit</code>/<code>msprime</code> integrations with
+<code>sim_mutations()</code>/<code>recapitate()</code> and other
+functionalities (see the <a href="https://shaziaruybal.github.io/malariafwd/ROADMAP.html">Roadmap
+and ongoing dev work</a>).</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rel</span> <span class="op">&lt;-</span> <span class="va">ev</span><span class="op">[</span><span class="va">event_type</span> <span class="op">==</span> <span class="st">"hypnozoite_activation"</span> <span class="op">&amp;</span> <span class="va">parent1_pedigree_id</span> <span class="op">!=</span> <span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
 <span><span class="fu"><a href="../reference/arg_summary.html">arg_summary</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>                                   <span class="co"># trees, edges, roots/tree, oldest root</span></span>
 <span><span class="co">#&gt;    num_trees num_nodes num_edges num_samples seq_length_mb roots_min</span></span>
@@ -471,74 +807,24 @@ moves with sampling date rather than with relatedness.</p>
 <span><span class="co">#&gt;    &lt;int&gt; &lt;int&gt;     &lt;num&gt; &lt;num&gt;           &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1:   121    52         1     0             387</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="calibrating-the-uptake-draws">Calibrating the uptake draws<a class="anchor" aria-label="anchor" href="#calibrating-the-uptake-draws"></a>
-</h2>
-<p><code>LAMBDA_OOCYSTS</code> / <code>LAMBDA_SPOROZOITES</code> are
-<strong>pre-truncation</strong> rates, so they are not the mean counts a
-feeding study reports – conditioning away the zeros pulls the realised
-mean up:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/uptake_moments.html">uptake_moments</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span>                      <span class="co"># Poisson lambda = 2 -&gt; realised mean 2.31</span></span>
-<span><span class="co">#&gt;     mean      var </span></span>
-<span><span class="co">#&gt; 2.313035 1.588974</span></span>
-<span><span class="fu"><a href="../reference/uptake_moments.html">uptake_moments</a></span><span class="op">(</span><span class="fl">2</span>, k <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>               <span class="co"># overdispersed    -&gt; realised mean 3.00</span></span>
-<span><span class="co">#&gt; mean  var </span></span>
-<span><span class="co">#&gt;    3    6</span></span>
-<span><span class="fu"><a href="../reference/uptake_calibrate.html">uptake_calibrate</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fl">2.5</span>, var <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>  <span class="co"># a target -&gt; the lambda / K to set</span></span>
-<span><span class="co">#&gt; $lambda</span></span>
-<span><span class="co">#&gt; [1] 0.2391864</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $k</span></span>
-<span><span class="co">#&gt; [1] 0.06533696</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $achieved</span></span>
-<span><span class="co">#&gt; mean  var </span></span>
-<span><span class="co">#&gt;  2.5  6.0</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="repeating-a-run-exactly">Repeating a run exactly<a class="anchor" aria-label="anchor" href="#repeating-a-run-exactly"></a>
+</h3>
+<p>A run records everything needed to repeat it. <code>params.tsv</code>
+holds every parameter and the seed, and <code><a href="../reference/load_params.html">load_params()</a></code> reads
+them back as the parameter set the run was made from:</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/run_sim.html">run_sim</a></span><span class="op">(</span><span class="fu"><a href="../reference/load_params.html">load_params</a></span><span class="op">(</span><span class="va">run</span><span class="op">)</span>, seed <span class="op">=</span> <span class="va">run</span><span class="op">$</span><span class="va">seed</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>With the same SLiM version (<code>run$slim_version</code>), this
+gives the same <code>events.tsv</code>, <code>state.tsv</code> and
+<code>params.tsv</code>, and the same tree sequence apart from its
+provenance record, where SLiM notes when the run was made and how long
+it took. A run’s directory also holds its own copy of the model and the
+arguments SLiM was given (<code>model.slim</code> and
+<code>cmdline.txt</code>), so it can be repeated without R.</p>
+<p>See <code><a href="../reference/run_sim.html">?run_sim</a></code> and <code><a href="../reference/load_params.html">?load_params</a></code> for the
+details.</p>
 </div>
-<div class="section level2">
-<h2 id="repeating-a-run-exactly">Repeating a run exactly<a class="anchor" aria-label="anchor" href="#repeating-a-run-exactly"></a>
-</h2>
-<p><code>SEED</code> is recorded as <code>ACTUAL_SEED</code> in
-<code>params.tsv</code>, alongside every resolved parameter, the derived
-<code>GENOME_LENGTH</code> / <code>N_CHROMOSOMES</code> /
-<code>RECOMB_WITHIN</code>, and the SLiM and package versions
-(<code>SLIM_VERSION</code>, <code>MALARIAFWD_VERSION</code>). Floats are
-recorded to 15 significant digits, the precision <code><a href="../reference/run_sim.html">run_sim()</a></code>
-passes to SLiM. An extinct run’s file ends with an
-<code>EXTINCT_TICK</code> row, and a run that never started with a
-<code>NEVER_STARTED</code> row. <code><a href="../reference/load_params.html">load_params()</a></code> reads the
-parameters back into the <code><a href="../reference/vivax_params.html">vivax_params()</a></code> set the run was
-made from, each of its type, so
-<code>run_sim(load_params(run), seed = run$seed, outdir = ...)</code>
-repeats a run started from R exactly when each of its non-zero floats
-lies between 1e-130 and 1e15 in magnitude: the same files, all but the
-tree sequence’s provenance row, where SLiM records when the run was made
-and the time and memory it took. The seed, the versions, the derived
-genome and the outcome rows are on the <code><a href="../reference/load_run.html">load_run()</a></code> object
-(<code>seed</code>, <code>slim_version</code>,
-<code>malariafwd_version</code>, <code>genome_length</code>,
-<code>n_chromosomes</code>, <code>recomb_within</code>,
-<code>extinct_tick</code>, <code>never_started</code>).</p>
-<p><code>DONE</code> records when the run finished, how long it took,
-its seed, a key of its parameters and seed (the md5 of the arguments
-SLiM was given, without <code>OUTDIR</code> and <code>VERBOSE</code>),
-the md5 of the model, the versions, and the size of every file;
-<code><a href="../reference/load_run.html">load_run()</a></code> reports a directory whose <code>DONE</code> is
-missing or whose files have changed since. SLiM runs in the run’s
-directory on its copy of the model, so running <code>slim</code> with
-the arguments in <code>cmdline.txt</code> from a directory holding
-<code>model.slim</code> repeats the run.</p>
-<p>Reproducing a run needs SLiM &gt;= 5.2 on <code>PATH</code> and, for
-IBD and the ARG functions, Python with <code>tskit</code> (&gt;= 1.0)
-and <code>numpy</code> through reticulate; <code><a href="../reference/check_setup.html">check_setup()</a></code>
-reports both. <code>RETAIN_FULL_HISTORY = T</code> is required for IBD
-to already-cleared infections – without it, most earlier genomes leave
-the tree, and <code><a href="../reference/ibd_pairs.html">ibd_pairs()</a></code> warns about the ids it was asked
-for that are gone and gives them <code>NA</code>.</p>
-<p>See the <em>Getting started</em> vignette for parameter sweeps with
-<code><a href="../reference/run_grid.html">run_grid()</a></code>, and <code><a href="../reference/event_types.html">?event_types</a></code> for the full
-event-type dictionary.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

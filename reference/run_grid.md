@@ -137,7 +137,7 @@ rebuilds it.
 ## Examples
 
 ``` r
-if (FALSE) { # slim_available()
+if (FALSE) { # interactive() && slim_available()
 sets <- list(low = vivax_params(BITING_RATE = 0.05, SIM_DAYS = 100),
              high = vivax_params(BITING_RATE = 0.12, SIM_DAYS = 100))
 out <- tempfile("sweep")

@@ -63,7 +63,7 @@ p
 #>     P_DETECT_RELAPSE         = 0.5
 #>     IMPORT_START             = 1
 #>     IMPORT_RATE_PER_TICK     = 0.05
-if (FALSE) { # slim_available()
+if (FALSE) { # interactive() && slim_available()
 run <- run_sim(p, seed = 3, outdir = tempfile("seed3"))   # the same settings, another seed
 }
 ```

@@ -41,6 +41,8 @@ node times in ticks before the end of the run; SLiM's second, vacant
 node of each genome is not a genome. A run with
 `RETAIN_FULL_HISTORY = FALSE` keeps the genomes alive at its end, and
 most earlier ones leave it.
+[`trees_path()`](https://shaziaruybal.github.io/malariafwd/reference/trees_path.md)
+gives what to know before reading it with tskit yourself.
 
 ## See also
 

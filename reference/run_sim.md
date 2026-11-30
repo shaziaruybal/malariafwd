@@ -106,7 +106,7 @@ if R itself is killed, a `<outdir>.partial-*` directory is left beside
 ## Examples
 
 ``` r
-if (FALSE) { # slim_available()
+if (FALSE) { # interactive() && slim_available()
 run <- run_sim(vivax_params(SIM_DAYS = 100), seed = 1, outdir = tempfile("demo"))
 run
 summarise_run(run)

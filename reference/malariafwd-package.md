@@ -47,7 +47,18 @@ a tree sequence
 ([`trees_path()`](https://shaziaruybal.github.io/malariafwd/reference/trees_path.md)).
 An argument named `events` takes an events table or a run, one named
 `state` a state table or a run, and a plot takes a run or the table its
-function returns.
+function returns. Functions that do something are named for the action,
+such as
+[`run_sim()`](https://shaziaruybal.github.io/malariafwd/reference/run_sim.md),
+[`load_events()`](https://shaziaruybal.github.io/malariafwd/reference/load_events.md)
+and
+[`plot_diagnostics()`](https://shaziaruybal.github.io/malariafwd/reference/plot_diagnostics.md);
+functions that compute a table or a number from a run are named for what
+they return, such as
+[`episodes()`](https://shaziaruybal.github.io/malariafwd/reference/episodes.md),
+[`force_of_infection()`](https://shaziaruybal.github.io/malariafwd/reference/force_of_infection.md)
+and
+[`ibd_pairs()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md).
 
 ## Time
 

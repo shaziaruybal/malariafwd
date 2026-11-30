@@ -45,8 +45,8 @@ param_info(c("N_HOSTS", "BITING_RATE"))
 #>    <char>
 #> 1:   <NA>
 #> 2:   <NA>
-#>                                                                                                                                                                                                                      setting
-#>                                                                                                                                                                                                                       <char>
-#> 1:                                                      prevalence and COI are scale-dependent, so a transmission rate fitted at one population size does not transfer: calibrate at the size you will publish (roadmap S10)
-#> 2: the main transmission knob, but prevalence and complexity of infection are scale-dependent, so a value fitted on a small population does not transfer: calibrate it at the population size you will publish (roadmap S10)
+#>                                                                                                                                                                                                                         setting
+#>                                                                                                                                                                                                                          <char>
+#> 1:                                                      prevalence and COI are scale-dependent, so a transmission rate fitted at one population size does not transfer: calibrate at the size you will publish (sensitivity S9)
+#> 2: the main transmission knob, but prevalence and complexity of infection are scale-dependent, so a value fitted on a small population does not transfer: calibrate it at the population size you will publish (sensitivity S9)
 ```

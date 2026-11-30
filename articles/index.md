@@ -5,7 +5,10 @@
 - [Getting started with
   malariafwd](https://shaziaruybal.github.io/malariafwd/articles/malariafwd.md):
 
-  A run, from its parameters to its ground truth and IBD.
+  A demo run, from its parameters to its ground truth and IBD.
+
+- [A representative
+  run](https://shaziaruybal.github.io/malariafwd/articles/representative-run.md):
 
 - [Choosing
   parameters](https://shaziaruybal.github.io/malariafwd/articles/parameters.md):
