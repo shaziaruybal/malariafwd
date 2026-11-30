@@ -1,6 +1,6 @@
-## Makes the figures that README.md and MODEL_DESCRIPTION.md embed, and the numbers the model
-## description quotes beside them, from seeded runs. Run it from the package's root, with SLiM 5.2
-## on the PATH and Python with tskit (see check_setup()):
+## Makes the figures of the representative-run article (vignettes/articles/representative-run.Rmd),
+## and the numbers it and the model description quote, from seeded runs. Run it from the package's
+## root, with SLiM 5.2 on the PATH and Python with tskit (see check_setup()):
 ##
 ##   Rscript dev/make-doc-figures.R
 ##
@@ -8,8 +8,8 @@
 ## package rather than this source. Set MALARIAFWD_DOC_RUNS to a directory to keep the runs there:
 ## a second call then redraws from them, as run_grid() skips the cells that already hold their run
 ## (and refuses ones a different model made).
-## The representative configuration of the model description's opening runs for seeds 1 to 10, and
-## again with the observation layer of its detection example. Each quoted number is the mean over
+## The representative configuration runs for seeds 1 to 10, and again with the observation layer of
+## its detection example. Each quoted number is the mean over
 ## the ten seeds with its range, over the second half of each run, and is written to
 ## man/figures/representative-run.tsv; the figures draw seed 1, the karyotype the first seed that
 ## holds every kind of pair it shows. The schematic's PNG is rendered from its SVG with rsvg, or with

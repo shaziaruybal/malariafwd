@@ -1,7 +1,7 @@
 ---
 title: "Getting started with malariafwd"
 description: >
-  A run, from its parameters to its ground truth and IBD.
+  A demo run, from its parameters to its ground truth and IBD.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Getting started with malariafwd}
@@ -25,84 +25,136 @@ local({
 vivax*. You run the model from R and analyse its outputs — including **ground-truth
 identity-by-descent** from the recorded tree sequence.
 
-The analysis below reads `example_run()`, a small run that ships with the package, so this page
+The analysis below reads `example_run()`, a small demo run that ships with the package, so this page
 shows real output. The chunks that run the model are shown but not run here, since they need
-SLiM; run them yourself after checking your setup.
+SLiM so run them yourself after checking your setup. To see what a run of a realistic size looks
+like, see [A representative run](https://shaziaruybal.github.io/malariafwd/articles/representative-run.html).
 
 ## Setup
 
-The model runs the external `slim` binary (SLiM ≥ 5.2) as a subprocess. The functions for
-identity by descent (IBD) and the ancestral recombination graph (ARG) also need Python with `tskit` (≥ 1.0) and `numpy`, through `reticulate`:
-with no Python chosen, reticulate sets up its own environment with them the first time one of
-these functions runs (this needs internet once), or set `RETICULATE_PYTHON` to a Python that has
-them. Without SLiM you can still read `example_run()`; without Python only the IBD and ARG
-sections stop. Check both:
+To check your local setup use the function `check_setup()`. 
 
 ```{r, eval = FALSE}
 library(malariafwd)
 check_setup()
 ```
 
-## One simulation
+The model runs the external `slim` binary (SLiM ≥ 5.2) as a subprocess. The functions for
+identity by descent (IBD) and the ancestral recombination graph (ARG) also need Python with `tskit` (≥ 1.0) and `numpy`, through `reticulate`:
+with no Python chosen, reticulate sets up its own environment with them the first time one of
+these functions runs (this needs internet once), or set `RETICULATE_PYTHON` to a Python that has
+them. 
 
-`vivax_params()` gives a validated parameter set (all defaults mirror the model); override
-what you need. `run_sim()` launches SLiM and returns a `vivax_run` pointing at the outputs. The
+### Running a simulation
+Every simulation takes a parameter set using `vivax_params()`. The default parameters can be used but can be user-specified as needed (e.g. changing the number of hosts or the biting rate). More details for each parameter, its units and the values it may take, can be found in `?vivax_params` and `param_info()` or in the [Parameters vignette](parameters.html).
+
+`run_sim()` launches SLiM and returns a `vivax_run` pointing at the outputs. The
 run's directory appears when the run has finished, and a directory that already holds a run is
-not replaced unless you pass `overwrite = TRUE`.
+not replaced unless you pass `overwrite = TRUE`. The code chunk below shows you how you could run a first 
+simulation once you have checked your setup. For this vignette we will explore the demo `example_run` that is included within the package to allow users to explore the outputs without having to run a simulation themselves.
 
 ```{r, eval = FALSE}
-p   <- vivax_params(N_HOSTS = 100, N_MOSQ = 250, BITING_RATE = 0.1, SIM_DAYS = 548)
-run <- run_sim(p, seed = 1, outdir = file.path(tempdir(), "demo"))   # a few seconds on a laptop
+# Code to set up a parameter set and run a first simulation
+p   <- vivax_params(N_HOSTS = 100, 
+                    N_MOSQ = 250, 
+                    BITING_RATE = 0.1, 
+                    SIM_DAYS = 548)
+
+# this takes a few seconds on a modern laptop
+run <- run_sim(p, 
+               seed = 1, 
+               outdir = file.path(tempdir(), "demo"))   
 ```
 
-Every parameter, with its unit and the values it may take, is in `?vivax_params` and
-`param_info()`. Here the run is the bundled one, 60 hosts and 150 mosquitoes for 400 days with
-imports, case management, recrudescence and co-transmission (several genotypes in a bite) switched
-on. `summarise_run()` gives its epidemiology: prevalence, the complexity of infection (COI, the
-distinct lineages in an infected host), the entomological inoculation rate (EIR, infectious bites
-per person-year), the force of infection (FOI, new clones from bites and imports) and the molecular
-force of blood-stage infection (molFOB, new clones from bites, imports and relapses):
+## Demo simulation
+The demo run is included with the package and included several features to demonstrate the capabilities of the model. The simulation was run with 60 hosts and 150 mosquitoes for 400 days with
+imports and case management. 
 
 ```{r}
 library(malariafwd)
-param_info(c("N_HOSTS", "BITING_RATE"))
 run <- example_run()
 run
-
-ev <- load_events(run)      # one row per event; ?events.tsv describes the columns
-st <- load_state(run)       # per-tick host state
-summarise_run(run)          # over the second half of the run
 ```
 
-## Sense-check the run
+The model outputs include **events** (infections, relapses, recoveries, deaths, etc.) and **state** (the daily state of every host). The events are stored in `events.tsv` and the state in `state.tsv`. The run's directory also holds the tree sequence (`.trees`) and a summary of the parameters used (`params.tsv`).
 
-`plot_diagnostics()` is a one-call health dashboard — prevalence, incidence and force of
-infection by origin (FOI vs molFOB), COI, the hypnozoite reservoir, and circulating-lineage
-richness over time — so you can spot extinction, saturation, or non-stationarity at a glance.
+You can use `load_events()` and `load_state()` to read the events and state data, respectively. `summarise_run()` gives the run's epidemiology: prevalence, the complexity of infection (COI, the
+distinct lineages in an infected host), the entomological inoculation rate (EIR, infectious bites
+per person-year), the force of infection (FOI, new clones from bites and imports) and the molecular
+force of blood-stage infection (molFOB, new clones from bites, imports and relapses):
+```{r}
+ev <- load_events(run)      # one row per event; ?events.tsv describes the columns
+st <- load_state(run)       # per-tick host state
+s  <- summarise_run(run)    # over the second half of the run
+knitr::kable(data.frame(metric = names(s),
+                        value = vapply(s, function(x) format(x, digits = 3), character(1))),
+             row.names = FALSE, col.names = c("Metric", "Value"))
+```
+
+## Run "diagnostics"
+
+`plot_diagnostics()` can be used to check the key epidemiological features of the run: prevalence, incidence and force of infection by origin (FOI vs molFOB), complexity of infection (COI), the hypnozoite reservoir size per host, and circulating-lineage richness over time. This can be used to sense-check the run and spot extinction, saturation, or non-stationarity at a glance.
 
 ```{r, eval = has_plots, fig.height = 8}
 plot_diagnostics(run)
 ```
 
-## Ground-truth IBD
+## Classifying cases
+You can use `classify_cases()` to classify each case by its true origin: relapse, reinfection, or import. This is useful for evaluating the performance of diagnostic tests or other analyses that attempt to classify cases based on observed data.
 
-`ibd_pairs()` computes genome-wide IBD from the tree sequence, keyed by pedigree id, and
-`ibd_lookup()` reads a pair's value (`NA` for a genome the object does not hold). A relapse is
-clonal to the hypnozoite batch it woke from (IBD = 1). These chunks need Python with tskit:
-
-```{r, eval = has_tskit}
+```{r}
 cs <- classify_cases(ev)                           # each case by TRUE origin
+cs
+```
+
+## Plots
+The plot shows the prevalence of each host state over time, for instance active blood-stage infections or hypnozoite carriers. 
+```{r, eval = has_plots}
+plot_host_state_prevalence(host_state_prevalence(st))
+```
+
+The plot below shows the time to relapse for all relapses in the run, which is useful for evaluating the performance of diagnostic tests or other analyses that attempt to classify cases based on observed data.
+```{r, eval = has_plots}
+plot_relapse_km(time_to_relapse(run))
+```
+
+## Ground-truth IBD
+The IBD between every pair of genomes is recorded in the tree sequence, so you can get the ground-truth IBD for any pair of genomes. These functions interface with Python and `tskit` via the `reticulate` R package.
+
+`ibd_pairs()` computes genome-wide IBD from the tree sequence, keyed by pedigree id. It stores the number of genomes, pairwise comparisons and minimum IBD segment where specified (eg 1000bp). 
+```{r, eval = has_tskit}
 x  <- ibd_pairs(run, ids = cs$pedigree_id)
 x                                                  # genomes, pairs, and where they came from
+```
+
+`ibd_lookup()` reads a pair's IBD (`NA` for a genome the object does not hold). A relapse is always
+clonal to the hypnozoite batch it reactivated from (IBD = 1). 
+```{r, eval = has_tskit}
 ibd_lookup(x, cs$pedigree_id[1], cs$pedigree_id[2])
-ibd_truth_pairs(run)[cls == "relapse vs its origin", summary(ibd)]   # up to 60 relapses vs their batches: 1
+```
+
+We can take a look at the pairwise IBD distribution among all pairs in our simulation:
+```{r, eval = has_tskit && has_plots}
+x$pairs |>
+  ggplot2::ggplot(ggplot2::aes(x = ibd)) + 
+      ggplot2::geom_histogram(binwidth = 0.1) + 
+      ggplot2::theme_bw()
+```
+
+
+You can use the `recurrences()` function to get the IBD between each recurrence and its host's earlier episodes. This is useful for evaluating the performance of diagnostic tests or other analyses that attempt to classify cases based on observed data.
+```{r, eval = has_tskit}
 head(recurrences(ev, ibd = x))                     # each recurrence vs the host's earlier episodes
+```
+
+The `new_infection_diversity()` function computes the background relatedness of the population (i.e., not within-host diversity but rather between-host IBD). 
+```{r, eval = has_tskit}
 new_infection_diversity(run)                       # relatedness of the transmitting population
 ```
 
 `ibd_pairs()` counts all shared ancestry, however far back it goes. Ask for `segments` to get
 the shared blocks themselves: each a maximal stretch inherited from one common ancestor, cut at
-the chromosome junctions, and tagged with that ancestor:
+the chromosome junctions, and tagged with that ancestor. See `?ibd_pairs` for more information on `mrca_time` and `depth`. The example below shows the first 50 genomes' pairwise IBD segments, and then the IBD from ancestors of the last six months only.
 
 ```{r, eval = has_tskit}
 sg <- ibd_pairs(run, ids = cs$pedigree_id[1:50], segments = TRUE)
@@ -111,13 +163,13 @@ head(sg$segments)    # a, b, chrom, start, end, gstart, gend, length, mrca_id, m
 head(sg$segments[depth <= 180, .(ibd_180 = sum(length) / sg$sequence_length), by = .(a, b)])
 ```
 
-`mrca_time` is a tskit node time -- ticks before the **end of the run**, not an age. A "recent
-ancestry only" variant filters on `depth`, the age of each segment's common ancestor measured
-from the pair itself (for example `sg$segments[depth <= 180]`), never on `mrca_time` alone: that
-scores a pair by when its lineage last branched rather than by how related the two genomes are,
-which inverts the relapse-vs-reinfection comparison. See `?ibd_pairs`.
+## More advanced features
+See `?run_sim`, `?ibd_pairs` and `?malariafwd`, the
+[model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html), and the
+[design decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html) for more.
 
-## Parallel sweeps
+### Parallel sweeps
+You may want to run several parameter sets, each with several seeds, to explore the model's behaviour. `run_grid()` does this in parallel, and `load_grid()` reads back the results.
 
 `run_grid()` runs every (parameter set × seed) in parallel via the `future` backend. Set
 `workers` to the cores you can spare for a quick local multisession; for a cluster, set
@@ -138,14 +190,3 @@ res   # one row per cell: set, seed, outdir, ok, skipped, error, extinct_tick, n
       # elapsed_s, finished, slim_version, malariafwd_version, and BITING_RATE, which varies
 load_grid(base)   # the same table, from grid.tsv
 ```
-
-## Plots
-
-```{r, eval = has_plots}
-plot_host_state_prevalence(host_state_prevalence(st))
-plot_relapse_km(time_to_relapse(run))
-```
-
-See `?run_sim`, `?ibd_pairs` and `?malariafwd`, the
-[model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html), and the
-[design decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html) for more.

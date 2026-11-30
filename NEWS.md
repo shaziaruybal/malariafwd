@@ -33,9 +33,11 @@ two parasite genomes are. It is a pre-release: the interface and the model may c
 
 ## Before drawing conclusions
 
-* `NU_HYPNOZOITE_BATCH = 3` is fitted to four calibration targets, ranges taken from published
-  *P. vivax* studies, at moderate transmission (`inst/validation/calibrate_nu.R` repeats the fit). The
-  other defaults are an illustrative preview, 40 hosts for a year, not a calibrated setting.
+* `NU_HYPNOZOITE_BATCH = 3` sits inside all four calibration targets, ranges taken from published
+  *P. vivax* studies, at moderate transmission, when every relapse is counted; leaving out the
+  relapses a genotyping study could not see, the relapse fraction falls below its range (section 13
+  of the model description). The other defaults are an illustrative preview, 40 hosts for a year,
+  not a calibrated setting.
 * Imported parasites are unrelated to local ones, so an import-detection result is an upper bound.
 * No study has measured how many genotypes a natural bite delivers. At the defaults
   (`LAMBDA_OOCYSTS` and `LAMBDA_SPOROZOITES` of 2) a bite can co-transmit several: sweep them.

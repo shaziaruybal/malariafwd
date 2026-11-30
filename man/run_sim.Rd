@@ -72,7 +72,7 @@ absolute paths. A run that fails, times out or is interrupted leaves its files a
 }
 
 \examples{
-\dontshow{if (slim_available()) withAutoprint(\{ # examplesIf}
+\dontshow{if (interactive() && slim_available()) withAutoprint(\{ # examplesIf}
 run <- run_sim(vivax_params(SIM_DAYS = 100), seed = 1, outdir = tempfile("demo"))
 run
 summarise_run(run)

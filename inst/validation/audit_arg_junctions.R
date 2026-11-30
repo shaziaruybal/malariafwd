@@ -19,6 +19,13 @@ invisible(py_run_string("import tskit"))
 FIGS <- Sys.getenv("MALARIAFWD_FIGS", file.path(tempdir(), "malariafwd-figs"))
 dir.create(FIGS, recursive = TRUE, showWarnings = FALSE)
 OUT  <- file.path(tempdir(), "mfw_junc")
+## Each audited quantity is scored against its expectation, so that a regression fails the script
+## rather than only printing a number: the counts below are what inst/validation/RESULTS.md records.
+PASS <- 0; FAIL <- 0
+ok <- function(lbl, cond, detail = "") {
+  if (isTRUE(cond)) { PASS <<- PASS + 1; cat(sprintf("  PASS  %-52s %s\n", lbl, detail)) }
+  else              { FAIL <<- FAIL + 1; cat(sprintf("  FAIL  %-52s %s\n", lbl, detail)) }
+}
 
 R_WITHIN <- 7.4e-7
 PVP01 <- c(1021664, 956327, 896704, 1012024, 1524814, 1042791, 1652210,
@@ -72,6 +79,11 @@ print(sib[, .(parents, n, oocysts, f = round(f, 3), mean_ibd = round(mean_ibd, 3
 cat("  expected: mean_ibd = 1/3 when the parents are unrelated and 1/3 + 2f/3 when they share f\n",
     " (f = the parents' own IBD), within 3 standard errors; on the full 14-chromosome map at the\n",
     " default rate, pct_zero = 0\n")
+for (i in seq_len(nrow(sib)))
+  ok(sprintf("sibs of one oocyst share 1/3 + 2f/3 (%s)", as.character(sib$parents[i])),
+     sib$check[i] == "ok",
+     sprintf("mean %.3f vs %.3f expected +/- %.3f, %.1f%% zero",
+             sib$mean_ibd[i], sib$expected[i], sib$se[i], sib$pct_zero[i]))
 
 ## ---------- independent assortment across junctions ----------
 ## Take products of oocysts whose parents are two distinct founders, each against its first
@@ -132,14 +144,17 @@ print(res)
 cat(sprintf(paste0("  expected: phi ~ 0 across a junction (each chromosome assorts independently);\n",
                    "  phi = exp(-2r x %d kb) = %.3f within a chromosome (a product changes parent only at a crossover)\n"),
             2 * D / 1000, phi_w))
+for (i in seq_len(nrow(res)))
+  ok(sprintf("IBD state across a position: %s", res$kind[i]), res$check[i] == "ok",
+     sprintf("phi %.3f vs %.3f expected +/- %.3f", res$phi[i], res$expected[i], res$se[i]))
 ## a product switches parent at a junction when its state differs either side of it
 sw <- CJ(pair = used, x = junctions)
 sw[, switched := ibd_at(pair, x - 1) != ibd_at(pair, x)]
 nsw <- sw[, .(n = sum(switched)), by = pair]
 ns <- nsw$n
 ns_se <- boot_se(function(k) mean(ns[k]), seq_along(ns), one$oocyst_id[nsw$pair])
-cat(sprintf("parent switches per product at the 13 junctions: %.2f +/- %.2f | expected 13 x 1/2 = 6.5%s\n",
-            mean(ns), ns_se, if (abs(mean(ns) - 6.5) <= 3 * ns_se) "  (consistent)" else "  <-- CHECK"))
+ok("a product switches parent at half the 13 junctions", abs(mean(ns) - 6.5) <= 3 * ns_se,
+   sprintf("%.2f +/- %.2f vs 13 x 1/2 = 6.5 expected", mean(ns), ns_se))
 
 ## ---------- segments two products of one oocyst share ----------
 ## Two products of unrelated parents carry the same parent with probability 1/3 at every locus,
@@ -160,9 +175,12 @@ if (nrow(sp)) {
   len_se <- boot_se(function(k) mean(ss$length[k]), seq_len(nrow(ss)), ss$oocyst)
   cat(sprintf(paste0("\nsegments two products of one oocyst share (%d pairs from %d oocysts whose parents are\n",
                      "distinct founders; %d segments):\n"), nrow(sp), uniqueN(sp$oocyst_id), nrow(ss)))
-  cat(sprintf("  mean %.3f +/- %.3f Mb   median %.3f Mb   %.1f a pair | expected L/(14 + 2rL) = %.3f Mb, %.1f a pair%s\n",
+  cat(sprintf("  mean %.3f +/- %.3f Mb   median %.3f Mb   %.1f a pair | expected L/(14 + 2rL) = %.3f Mb, %.1f a pair\n",
               mean(ss$length) / 1e6, len_se / 1e6, median(ss$length) / 1e6, nrow(ss) / nrow(sp), exp_len / 1e6,
-              exp_n, if (abs(mean(ss$length) - exp_len) <= 3 * len_se) "  (consistent)" else "  <-- CHECK"))
+              exp_n))
+  ok("segments two sibs share are L/(14 + 2rL) long",
+     abs(mean(ss$length) - exp_len) <= 3 * len_se,
+     sprintf("%.3f +/- %.3f Mb vs %.3f Mb expected", mean(ss$length) / 1e6, len_se / 1e6, exp_len / 1e6))
 }
 
 ## ---------------- figure ----------------
@@ -198,3 +216,6 @@ pB <- ggplot(res, aes(kind, phi, fill = kind)) +
 ggsave(file.path(FIGS, "ARG_junctions_and_tetrads.png"), pA / pB + plot_layout(heights = c(1.3, 1)),
        width = 10, height = 9, dpi = 140)
 cat("\nwrote", file.path(FIGS, "ARG_junctions_and_tetrads.png"), "\n")
+
+cat(sprintf("\n================ %d passed, %d failed ================\n", PASS, FAIL))
+if (FAIL > 0) quit(status = 1)

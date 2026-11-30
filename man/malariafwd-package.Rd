@@ -34,6 +34,9 @@ are four files, each read by its own function: \code{params.tsv}, the parameter 
 (\code{\link[=load_state]{load_state()}}, hosts by default); and \code{plasmo.trees}, the genealogy of every genome as a tree
 sequence (\code{\link[=trees_path]{trees_path()}}). An argument named \code{events} takes an events table or a run, one named
 \code{state} a state table or a run, and a plot takes a run or the table its function returns.
+Functions that do something are named for the action, such as \code{\link[=run_sim]{run_sim()}}, \code{\link[=load_events]{load_events()}} and
+\code{\link[=plot_diagnostics]{plot_diagnostics()}}; functions that compute a table or a number from a run are named for what
+they return, such as \code{\link[=episodes]{episodes()}}, \code{\link[=force_of_infection]{force_of_infection()}} and \code{\link[=ibd_pairs]{ibd_pairs()}}.
 }
 
 \section{Time}{

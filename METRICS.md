@@ -1,46 +1,98 @@
-# malariafwd v0.1.0 — derived metrics
+# Derived metrics
 
-What each number the package computes from a run means, and how it is counted. The output files
-these are read from are described in section 14 of the
-[model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html), and the
-[reading the outputs](https://shaziaruybal.github.io/malariafwd/articles/anatomy.html) article works
-through them on a real run.
+Here we describe the derived metrics that the package computes from the raw output of a simulation run. The files these numbers are read from are
+described in `?malariafwd-outputs`, and
+[Reading the outputs](https://shaziaruybal.github.io/malariafwd/articles/anatomy.html) works through
+them on the demo run. For definitions see `?malariafwd`.
 
-## Summary and case metrics
+## Summary metrics
 
-**Summary metrics.** `summarise_run()` gives each over one window of days, by default the second
-half of `SIM_DAYS` (`burn_frac = 0.5`; `from` and `to` set it directly), whether or not the run went
-extinct: a day after an extinction counts as a day with no parasite. Counts are clone onsets, as in
-`classify_cases()`. The EIR, FOI and molFOB divide by the person-years of every host, `N_HOSTS` ×
-the window's days ÷ 365; the relapse rate divides by the person-years at risk. Nothing is rounded,
-and a ratio with nothing to divide is `NA`. `exclude_masked = TRUE` leaves the relapses into a
-patent clone of their own lineage (`into_patent_lineage = 1`, section 5 of the model description)
-out of every relapse column. To pool runs, sum the counts and the person-years rather than average the rates.
+`summarise_run()` computes each of these over one window of days. By default the window is the
+second half of the run (e.g. assuming the first half is 'burn-in') but this can be manually edited. See `?summarise_run` to choose it.
 
-| metric | definition | `summarise_run()` column |
+| metric | definition | function and column |
 |---|---|---|
-| prevalence | fraction of the window's host-days with `moi_active > 0` | `prevalence_frac` |
-| COI / MOI | `moi_active` over the infected host-days; polyclonality is the share of them with 2 or more | `coi_mean`, `coi_median`, `polyclonal_frac` |
-| reservoir | `hyp_reservoir_size` per host-day | `hypnozoites_per_host` |
-| EIR | infectious bites per person-year: the sum of `infectious_bites` over hosts and days ÷ person-years (section 4.1 of the model description) | `eir_per_py` |
-| FOI | new blood-stage clones from bites and imports per person-year — *not* the same as molFOB | `foi_per_py` |
-| molFOB | new blood-stage **clone acquisitions** per person-year, relapses included (Koepfli et al. 2013). A recrudescence is a new episode but not a new clone, so only the episode reading counts it. `force_of_infection()` gives the same counts window by window: sum its `is_acquisition` rows | `molfob_clones_per_py`, `molfob_episodes_per_py` |
-| relapses per person-year | relapses ÷ person-years at risk: each host from the day after its first establishment (a primary or a hypnozoite batch, from a bite or an import; founder seeding does not start it) to the window's end, also after an extinction | `relapses_per_py_at_risk` |
-| relapse fraction | two readings, counted per clone onset (section 9a of the model description): relapses ÷ **acquisitions**, the unit of the relapse-fraction calibration target (section 13 of the model description), and relapses ÷ **every case**, recrudescence included; equal when a run has no recrudescence. Both include each host's first case, which is not a recurrence. ν was fitted with every relapse counted; leaving the masked ones out gives a reading below its target (section 13 of the model description) | `relapse_frac_acquisitions`, `relapse_frac_episodes` |
-| imported share | imports among the new clones from bites and imports | `imported_frac` |
-| Rc | the case reproduction number (Fraser 2007), by the case's true origin: secondary cases per case, through bites and the relapses they leave; each secondary case counts once, 1/2 to each parent of an outcrossed oocyst. Cases near the end are right-censored, above all through relapses; `from` and `followup` choose the onsets counted (`rc_by_origin()`) | — |
-| time to first relapse | per hypnozoite batch, from the day it was established (for an import that also brought a blood-stage infection, the day after) to its first relapse; censored on the day it empties without relapsing, or at `SIM_DAYS` (`time_to_relapse()`, `emptied = "follow"` to follow emptied batches to the end) | — |
+| prevalence | the share of the window's host-days on which the host has a patent blood-stage infection (`moi_active > 0`) | `summarise_run()`: `prevalence_frac` |
+| complexity of infection (COI), also called multiplicity of infection (MOI) | the number of distinct patent blood-stage lineages in an infected host, as a mean and a median over the infected host-days. Polyclonality is the share of infected host-days with 2 or more | `summarise_run()`: `coi_mean`, `coi_median`, `polyclonal_frac` |
+| reservoir | the mean number of hypnozoites per host per day (`hyp_reservoir_size`) | `summarise_run()`: `hypnozoites_per_host` |
+| entomological inoculation rate (EIR) | infectious bites per person-year (note 2) | `summarise_run()`: `eir_per_py` |
+| force of infection (FOI) | new blood-stage clones from bites and imports per person-year (note 2) | `summarise_run()`: `foi_per_py` |
+| molecular force of blood-stage infection (molFOB) | every new blood-stage clone per person-year, whatever brought it: a bite, an import or a relapse (Koepfli et al. 2013; notes 2 and 3) | `summarise_run()`: `molfob_clones_per_py`, `molfob_episodes_per_py` |
+| relapse rate | relapses per person-year at risk (note 4) | `summarise_run()`: `relapses_per_py_at_risk` |
+| relapse fraction | relapses as a share of acquisitions, and as a share of all cases (note 5) | `summarise_run()`: `relapse_frac_acquisitions`, `relapse_frac_episodes` |
+| imported share | imports as a share of the new blood-stage clones from bites and imports | `summarise_run()`: `imported_frac` |
+| case reproduction number (Rc) | the mean number of secondary cases per case, by the case's true origin (Fraser 2007; note 6) | `rc_by_origin()` |
+| time to first relapse | for each hypnozoite batch, the days from its establishment to its first relapse (note 7) | `time_to_relapse()` |
 
-**Truth tables.** Read from the event log, so exact.
+Notes
 
-| table | definition |
-|---|---|
-| episode | the clones that became patent in one host on one day, named by `episode_id` ("<host>:<day>"). `classify_cases()` gives one row per clone onset, founder seeding excluded; `episodes()` gives every clone's span, founders included |
-| pair IBD | `ibd_pairs()`: the fraction of the genome over which two genomes descend from a common ancestor, counting every shared stretch of any age and length |
-| IBD segment | a maximal stretch over which two genomes descend from one common ancestor genome, cut at each chromosome junction, the pieces shorter than `min_span` left out after the cut; the same whatever other genomes are passed, from `ibd_pairs(segments = TRUE)` and `ibd_segments()` alike |
-| segment age | `depth`: how long before the older of the two genomes the segment's common ancestor lived, in ticks |
-| recurrence | every episode of a host after its first. `recurrences()` pairs each of its clones with each clone of the earlier episodes (or of the latest), never with a clone of its own episode |
-| transmission link | a parent genome of an oocyst and a genome the oocyst's products infected: `direct` (a bite's blood stage) or `liver` (a relapse of the batch a bite left). Only local infections are targets; each parent of an outcrossed oocyst has weight 1/2. `transmission_links()` |
-| import class (WHO) | each case's class by its true chain from an imported infection: `imported` (an import, a relapse of an import's batch, or a recrudescence of either), `introduced` (one link from one), `indigenous (from an import)` (two or more) or `indigenous (local lineage)` (no import in its chain), through both routes; an outcrossed oocyst's shorter chain counts. `classify_chain()` |
-| travel-history class | what a rule that knows only travel concludes, to be scored against the import class: `imported (recent travel)` when the host had an import established, as a blood stage or as hypnozoites only, in the `window` days up to the case, and `local (no recent travel)` otherwise. `classify_travel()` |
-| transmission chain | a connected component of the links, each taken in either direction, a recrudescence counted as the clone it came from: `chain_id` and `chain_size` on `transmission_links()`. A genome with no link is in no chain |
+1. Counts are clone onsets, as in `classify_cases()`. A day after an extinction counts as a day with
+   no parasite, so a run that went extinct is summarised over the same window as one that did not.
+   Nothing is rounded, and a ratio with nothing to divide is `NA`.
+2. The EIR, FOI and molFOB divide by the person-years of every host: `N_HOSTS` × the days in the
+   window ÷ 365. The EIR is the sum of `infectious_bites` over hosts and days, divided by
+   person-years (section 4.1 of the [model
+   description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html)).
+3. molFOB counts the appearance of a new blood-stage clone, whatever its origin, which is what
+   genotyping a cohort's samples measures, because a new clone's origin is not observable. FOI is
+   the part of it the model can attribute to a bite or an import.
+   `molfob_clones_per_py` counts acquisitions. `molfob_episodes_per_py` counts every case, so it
+   also counts recrudescences, which are new cases but not new clones. `force_of_infection()` gives
+   the same counts window by window; sum its `is_acquisition` rows to match `molfob_clones_per_py`.
+4. A host is at risk of relapse from the day after its first blood-stage infection or hypnozoite
+   batch, from a bite or an import, to the end of the window, also after an extinction. Founder
+   seeding does not start the period at risk.
+5. The two readings are equal unless the run has recrudescence. The share of acquisitions is the
+   unit of the relapse-fraction calibration target (section 13 of the model description). Both
+   readings include each host's first case, which is not a recurrence.
+6. A secondary case is one caused through a bite or through a relapse of the batch a bite left. Each
+   secondary case counts once, with 1/2 to each parent of an outcrossed oocyst. Cases near the end
+   of the run are right-censored, especially through relapses; `?rc_by_origin` shows how to choose
+   the cases counted.
+7. For an import that also brought a blood-stage infection, the batch is established the day after
+   the import. A batch that empties without relapsing is censored on that day, and one that is still
+   dormant at the end is censored at `SIM_DAYS`. See `?time_to_relapse` to follow emptied batches to
+   the end of the run instead.
+8. A relapse into a patent clone of its own lineage (`into_patent_lineage = 1`, section 5 of the
+   model description) is called masked. `exclude_masked = TRUE` leaves masked relapses out of every
+   relapse column. `NU_HYPNOZOITE_BATCH` was calibrated with every relapse counted, so with
+   `exclude_masked = TRUE` the relapse fraction is below its calibration target.
+9. To pool several runs, sum their counts and their person-years, rather than averaging their rates.
+
+## Ground-truth tables
+
+These are read directly from the event log and the genealogy, so they are exact, not estimated.
+
+| quantity | definition | function |
+|---|---|---|
+| episode | the clones that became patent in one host on one day, named by `episode_id` (`"<human_id>:<tick>"`; note 1) | `classify_cases()`, `episodes()` |
+| recurrence | every episode of a host after its first (note 2) | `recurrences()` |
+| pair identity by descent (IBD) | the fraction of the genome over which two genomes descend from a common ancestor, counting every shared stretch of any age and length | `ibd_pairs()` |
+| IBD segment | a maximal stretch over which two genomes descend from one common ancestor genome (note 3) | `ibd_segments()`, `ibd_pairs(segments = TRUE)` |
+| segment age | `depth`: the number of days between the segment's common ancestor and the older of the two genomes | `ibd_segments()`, `ibd_pairs(segments = TRUE)` |
+| transmission link | a parent genome of an oocyst, joined to a genome that the oocyst's products infected (note 4) | `transmission_links()` |
+| transmission chain | a connected group of transmission links (note 5) | `transmission_links()`: `chain_id`, `chain_size` |
+| import class | each case's class, by its true chain from an imported infection, in the World Health Organization's classes (note 6) | `classify_chain()` |
+| travel-history class | the class a rule that knows only travel history would give each case, to be scored against the import class (note 7) | `classify_travel()` |
+
+Notes
+
+1. `classify_cases()` gives one row per clone onset, without founder seeding. `episodes()` gives the
+   span of every clone, founders included.
+2. `recurrences()` pairs each clone of a recurrence with each clone of the host's earlier episodes,
+   or only with those of the latest earlier episode. It never pairs two clones of the same episode.
+3. Segments are cut at each chromosome junction, and pieces shorter than a set minimum length are
+   left out after the cut (see `?ibd_segments`). A pair's segments are the same whichever other
+   genomes are passed with it.
+4. A link is `direct`, through a bite's blood stage, or `liver`, through a relapse of the batch a
+   bite left. Only local infections have an infector. Each parent of an outcrossed oocyst has weight
+   1/2.
+5. Links are taken in either direction, and a recrudescence counts as the clone it came from. A
+   genome with no link is in no chain.
+6. `imported` is an import, a relapse of an import's batch, or a recrudescence of either.
+   `introduced` is one link from an imported case, and `indigenous (from an import)` two or more.
+   `indigenous (local lineage)` has no import in its chain. Both kinds of link count, and for an
+   outcrossed oocyst the shorter chain counts.
+7. A case is `imported (recent travel)` when its host had an import established, as a blood-stage
+   infection or as hypnozoites only, within the travel window up to the case, and
+   `local (no recent travel)` otherwise. `?classify_travel` explains how to set the window.

@@ -25,6 +25,9 @@
 #' ([load_state()], hosts by default); and `plasmo.trees`, the genealogy of every genome as a tree
 #' sequence ([trees_path()]). An argument named `events` takes an events table or a run, one named
 #' `state` a state table or a run, and a plot takes a run or the table its function returns.
+#' Functions that do something are named for the action, such as [run_sim()], [load_events()] and
+#' [plot_diagnostics()]; functions that compute a table or a number from a run are named for what
+#' they return, such as [episodes()], [force_of_infection()] and [ibd_pairs()].
 #'
 #' @section Time:
 #' A *tick* is one day. A run's days are 1 to `SIM_DAYS`, and every column named `*_tick` is a day.

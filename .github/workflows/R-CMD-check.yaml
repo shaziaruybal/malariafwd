@@ -1,7 +1,7 @@
 # Two layers, because malariafwd has two halves:
 #
 #   R-CMD-check  the standard r-lib matrix (macOS, Windows, Ubuntu devel/release/oldrel-1, and
-#                R 4.1, the oldest version DESCRIPTION accepts). SLiM is not installed here, so
+#                R 4.2, the oldest version DESCRIPTION accepts). SLiM is not installed here, so
 #                the simulation tests skip: this proves the R side installs, documents and
 #                checks on every OS and R version.
 #
@@ -53,7 +53,7 @@ jobs:
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
-          - {os: ubuntu-latest,  r: '4.1'}
+          - {os: ubuntu-latest,  r: '4.2'}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
@@ -178,14 +178,15 @@ jobs:
           stopifnot(nrow(slim) == 1L, isTRUE(slim$ok),
                     numeric_version(slim$version) >= "5.2")
 
-      # Not --as-cran: run_sim() has processx supervise SLiM, so that SLiM stops if R dies, and
+      # --as-cran, as devtools::check() runs it by default, so this leg sees what anyone checking
+      # the package sees. The examples that run SLiM are guarded with interactive(), so none runs
+      # under a check: run_sim() has processx supervise SLiM, so that SLiM stops if R dies, and
       # processx keeps the supervisor's two FIFOs open for the rest of the session, which --as-cran
-      # counts as connections an example left open. The R-CMD-check jobs run --as-cran, without
-      # SLiM, so no example runs it there.
+      # counts as connections an example left open.
       - name: R CMD check with SLiM and tskit present (every test runs)
         uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--no-manual")'
+          args: 'c("--no-manual", "--as-cran")'
           build_args: 'c("--no-manual")'
           upload-snapshots: true
           artifact-name: integration-${{ runner.os }}-check-results

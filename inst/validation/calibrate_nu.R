@@ -4,7 +4,7 @@
 ## makes.
 ##   Rscript -e 'source(system.file("validation", "calibrate_nu.R", package = "malariafwd"))'
 ## Each value of nu runs 400 hosts and 800 mosquitoes for 5 years at BITING_RATE 0.08, with 20
-## founder hosts carrying 10 lineages, for seeds 1 to 3: 15 runs, about 6 minutes on one core, or
+## founder hosts carrying 10 lineages, for seeds 1 to 3: 30 runs, about 9 minutes on one core, or
 ## less with MALARIAFWD_WORKERS set to the cores to use. The other parameters are the defaults, so a
 ## bite can co-transmit several genotypes. The first 2 years are burn-in. Each figure is the mean
 ## over the seeds of summarise_run()'s, counting every relapse and, where marked, with masked
@@ -25,7 +25,7 @@ ok <- function(lbl, cond, detail = "") {
   else              { FAIL <<- FAIL + 1; cat(sprintf("  FAIL  %-52s %s\n", lbl, detail)) }
 }
 
-NU <- c(2, 3, 5, 8, 12)
+NU <- c(2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 8, 12)
 SEEDS <- 1:3
 BURN_FRAC <- 730 / 1825
 ## the calibration targets, as section 13 of the model description gives them with their sources

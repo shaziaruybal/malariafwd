@@ -35,6 +35,9 @@ test_that("run_sim() works with an apostrophe and a space in the output path and
 
 test_that("a non-ASCII SIM_ID reaches SLiM unchanged, in a C locale too", {
   skip_if_not(slim_available(), "SLiM not on PATH")
+  ## SLiM's Windows build reads its -d arguments in the system code page, so a non-ASCII SIM_ID
+  ## cannot reach it unchanged there: `?vivax_params` says SIM_ID must be ASCII on Windows
+  skip_on_os("windows")
   old <- Sys.getlocale("LC_CTYPE")
   on.exit(Sys.setlocale("LC_CTYPE", old), add = TRUE)
   skip_if(Sys.setlocale("LC_CTYPE", "C") == "", "cannot switch to the C locale")
@@ -383,13 +386,14 @@ test_that("a founder-free run is marked never started whatever its import schedu
 })
 
 ## A set whose floats need all 15 digits, a probability R stores as SLiM is given it, whole numbers
-## beyond the integer range, and a UTF-8 SIM_ID with an apostrophe; and its run at seed 7, made once
-## for this file.
+## beyond the integer range, and a SIM_ID with an apostrophe -- non-ASCII except on Windows, where
+## `?vivax_params` says SIM_ID must be ASCII; and its run at seed 7, made once for this file.
 record_set <- function() vivax_params(N_HOSTS = 30, N_MOSQ = 60, SIM_DAYS = 60, ALPHA_ACTIVATE = 1/170,
   BITING_RATE = 0.1 + 0.02, SEASONAL_AMP = 1/3, SEASONAL_PHASE = 100/7, P_TRANS_VH = 1 + 2e-16,
   LAMBDA_SPOROZOITES = 2/3, LAMBDA_OOCYSTS = exp(1), K_OOCYSTS = 1/3, RECOMB_RATE = 1e-7/3,
   INTERVENTION_START = 3e9, INTERVENTION_END = 3e9, MDA_TICK = 30, MDA_COVERAGE = 0.123456789012345678,
-  SIM_ID = intToUtf8(c(0x43, 0xf4, 0x74, 0x65, 0x27, 0x73)), GENOME_MODE = "core")
+  SIM_ID = if (.Platform$OS.type == "windows") "Cote's" else intToUtf8(c(0x43, 0xf4, 0x74, 0x65, 0x27, 0x73)),
+  GENOME_MODE = "core")
 record_run <- local({
   r <- NULL
   function() {

@@ -1,114 +1,77 @@
-# malariafwd v0.1.0 — model description
+# Model description
 
 A forward, individual-based, genotype-resolved simulator of *Plasmodium vivax* transmission with
 an explicit hypnozoite reservoir, implemented in SLiM 5 (Eidos) with tskit tree-sequence recording
 and an R interface.
 
-Engine: `inst/slim/malariafwd_vivax.slim`. Everything below was read from that file; where a
-default is quoted it is the shipped value.
+Engine: `inst/slim/malariafwd_vivax.slim`. 
 
-Recurrence is **three-state** — relapse, reinfection and recrudescence (§9a) — and treatment is
-host-level with its own window (§9). Both are off at the shipped defaults, so a default run is an
-untreated, two-state-recurrence population. The terms and abbreviations used here, such as COI,
-molFOB, FOI, IBD, ARG, Rc and ν, are defined in the glossary (§16).
+This page describes what the model does: its hosts, mosquitoes and parasite genomes, the events of
+each day, and the assumptions behind them. Sections [2][section 2] to [9a][section 9a] describe the
+model, sections [10][section 10] and [14][section 14] are reference tables of the parameters and the
+outputs, [section 11] lists the assumptions, and [section 13] gives the calibration. The terms and
+abbreviations used here, such as the complexity of infection (COI), the molecular force of
+blood-stage infection (molFOB), identity by descent (IBD) and ν, are defined in the glossary
+([section 16]).
 
-Four companion documents carry what this one does not:
-[design decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html) for why each choice was
-made, [validation](https://shaziaruybal.github.io/malariafwd/VALIDATION.html) for how the model is
-checked, [derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html) for what each
-number a run yields means, and the [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)
-for what is planned. The traps of the model script and its tree sequence are in the
-[implementation notes](https://shaziaruybal.github.io/malariafwd/IMPLEMENTATION_NOTES.html).
+The model represents three causes of recurrence: relapse, reinfection and recrudescence
+([section 9a]). Treatment is off by default, and a recrudescence needs a treatment to fail, so
+in a default run every recurrence is a relapse or a reinfection.
+
+The reasons for each choice are in
+[design decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html) and referred here as D#, how the model is
+checked is in [validation](https://shaziaruybal.github.io/malariafwd/VALIDATION.html), the
+definition of each number a run gives is in
+[derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html), and what is planned is in
+the [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html).
 
 ![Model structure](man/figures/model-structure.svg)
-
-
-**A representative run** — 200 hosts, 400 mosquitoes, 3 years, `BITING_RATE` 0.08, 40 founder
-hosts carrying 10 lineages, ν = 3. Over the second half of the run, as means over seeds 1 to 10
-with their range: prevalence **0.33** (0.24–0.47), COI **1.26** (1.15–1.36), **21%** polyclonal
-(12–27%), a reservoir of **1.1** hypnozoites per host (0.7–1.7), relapse fraction **0.62**
-(0.59–0.66) and **3.0** relapses per person-year at risk (2.4–3.9). The means sit inside the four
-calibration targets of §13. The figures below draw seed 1; `dev/make-doc-figures.R`, in the package's
-source repository, makes them and writes these numbers to `man/figures/representative-run.tsv`.
-
-![Representative run](man/figures/README-representative-run.png)
-
-**A** one host's lineage trajectory, the host with the most relapses: each colour is a lineage,
-its band as tall as that lineage's blood-stage clones (a relapse into a patent clone of its own
-lineage stacks on it, so the bands' total can exceed the COI, which counts lineages); the dashed
-line, on the right axis, counts that host's dormant hypnozoites, of every lineage; and the marks
-below show new infections (triangles) against relapses (circles) — and, on a run with treatment
-failure, recrudescences (diamonds). **B** population host-state composition over time — note the teal
-*reservoir-only* band, which is the "invisible reservoir". **C** each infected host's peak
-COI against the relapses it has over the run (boxes where at least 5 hosts reach that peak; every
-level labelled with its n). **D** **molFOB vs FOI** — the compound force of blood-stage **clone
-acquisition** against the force from bites and imports alone; the distance between the lines is
-the relapse contribution. (A recrudescence is a new episode but not a new clone, so it enters
-neither series; see §9a.) **E** the realised IBD ladder, as the composition of each relationship
-class across relatedness bands.
-
-Panel D carries the central vivax transmission quantity: **molFOB 3.7 vs FOI 1.4 new clones per person-year**
-(means over the ten seeds; 2.6–5.6 and 0.9–2.1), **so about three in five new blood-stage clones
-are relapses**, and the gap widens through the run as the reservoir accumulates. Any method that
-reads new episodes as new transmission is reading the whole gap between the two lines as
-something it is not. (Panel E is deliberately a composition plot rather than a box: most
-relationship classes are point masses, while same-oocyst siblings spread out, in two groups around
-0.6 and 0.2 of the genome, and this shows both. `plot_relatedness_ladder(style = "points")` gives
-the continuous view, and `plot_relapse_km()` the time from an infection to its batch's first
-relapse.)
-
-![IBD karyotype](man/figures/README-ibd-karyotype.png)
-
-Ground-truth IBD read from the ARG, painted along the 14 PvP01 chromosomes. A relapse is clonal to
-its originating hypnozoite (IBD 1.00); two products of one oocyst share a **mosaic** with visible
-crossover breakpoints, a third of the genome on average for unrelated parents; distinct founders
-share nothing. Each pair is the one of its kind, in seed 1, whose IBD is nearest the kind's mean in
-that run.
-
-**Demonstrating the observation layer.** The same configuration rerun with
-`P_DETECT_PRIMARY = 0.60` and `P_DETECT_RELAPSE = 0.15` — relapses are often sub-patent, so a
-surveillance system sees them less often than primaries.
-
-![Detection](man/figures/README-detection.png)
-
-**A** true blood-stage episodes against detected ones, in seed 1. **B** the composition of each,
-over the second half of the run. The effect is not a uniform thinning but a **reweighting**: the
-true burden is **62% relapse / 38% reinfection** (58–67% relapse over the ten seeds), while the
-detected line list reads **28% relapse / 72% reinfection** (25–35%). Detection
-*inverts* the apparent mix, which is why any method that infers transmission from the observed
-origin split — Rc from case counts included — inherits a bias it cannot see.
-
-> At this transmission level outcrossing is uncommon — over the second half of the run **10.8% of
-> uptakes are recombinant** (6.4–14.2% over the ten seeds; 983 of 7,228 in seed 1) — so mosaics
-> like the second panel are the exception and most pairs sit at 0 or 1. That is a model output,
-> not a plotting limitation, and it is the same effect that makes relapse hard to distinguish
-> genetically in low-transmission settings.
 
 ---
 
 ## 1. What the model is for
 
-**One SLiM individual = one parasite genome.** Humans and mosquitoes are SLiM subpopulations;
-the individuals inside them are parasite lineages, not hosts. The whole genealogy is recorded in a
-tree sequence, so **identity-by-descent is ground truth read from the ARG, never inferred from
-markers**. However, realistic genomic data can be simulated and marker-specific genotypes can then be intersected and painted on that genealogy, with the truth behind every call
-(§14.4).
+Each SLiM individual is one parasite genome; hosts and mosquitoes are the "subpopulations" that hold them.
+The genealogy of every genome is recorded as a tree sequence, making the ancestral recombination graph
+(ARG) accessible so IBD is read from it rather than inferred from markers. Marker genotypes can also be
+simulated on that genealogy, with the truth behind every call ([section 14.4]).
 
-That combination — genotype resolution *and* a hypnozoite reservoir — is what the model exists
-for. It is built to answer questions of the form *"what can genetic data recover about vivax
-recurrence, and where does that break down?"*: relapse vs reinfection identifiability, the value of
-sequencing effort, reservoir dynamics under control, importation, and resurgence.
+The model combines this genotype resolution with a hypnozoite reservoir. It is built to ask what
+genetic data can recover about vivax recurrence, and where that fails: telling relapse from
+reinfection, the value of more sequencing, the dynamics of the reservoir under control, importation
+and resurgence.
 
-It is not a tool for predicting case counts, fitting incidence time series, or costing
-interventions. Detailed population-level vivax models (eg White et al. 2014, 2016; Mehra et al. 2024a;
-Champagne et al. 2022) and the individual-based model of White et al. (2018) do those far better
-and faster. See §12.
+It is not a tool for predicting case counts, fitting incidence time series or costing
+interventions. Population-level vivax models (for example White et al. 2014, 2016; Mehra et al.
+2024a; Champagne et al. 2022) and the individual-based model of White et al. (2018) are better
+suited to those purposes ([section 12]). 
+
+### 1.1 A representative run
+
+A run with 10 seeds with the default settings at 200 hosts and 400 mosquitoes over 3 years (`BITING_RATE` 0.08,
+and 40 founder hosts carrying 10 lineages) results in the following epidemiological metrics (assuming the first half of the run is burn-in):
+
+| quantity | mean | range over the seeds |
+|---|---|---|
+| prevalence | 0.33 | 0.24–0.47 |
+| COI | 1.26 | 1.15–1.36 |
+| polyclonal infections | 21% | 12–27% |
+| hypnozoites per host | 1.1 | 0.7–1.7 |
+| relapse fraction | 0.62 | 0.59–0.66 |
+| relapses per person-year at risk | 3.0 | 2.4–3.9 |
+
+The means sit inside the four calibration targets of [section 13], counting every relapse. About three in five new
+blood-stage clones are relapses: molFOB is 3.7 new clones per person-year, against a molecular force of
+infection (FOI), from bites and imports only, of 1.4. When relapses are detected less often than
+primary infections, the detected cases are mostly reinfections: 28% relapses, against 62% among the
+true cases. [A representative run](https://shaziaruybal.github.io/malariafwd/articles/representative-run.html) shows the outputs of this run, including figures and associated code. `dev/make-doc-figures.R`, in the package's source repository, makes the figures and writes
+these numbers to `man/figures/representative-run.tsv`.
 
 ---
 
 ## 2. Scale and the tick cycle
 
-Time advances in **daily ticks**. Each tick runs in this order:
+Time advances in daily ticks. For more details on SLiM ticks, see the [SLiM documentation](https://github.com/MesserLab/SLiM). Each tick runs in this order:
 
 | phase | what happens |
 |---|---|
@@ -116,47 +79,22 @@ Time advances in **daily ticks**. Each tick runs in this order:
 | `early()` | hypnozoite cleanup (cleared batches killed); the subpatent clones that recrudesced retired; the treatment courses that are due given; blood-stage clearance; mosquito death and replacement; an MDA round on `MDA_TICK`; importation |
 | `late()` | `state.tsv` logging; the tree sequence at the end of the run |
 
-`reproduction()` does not run on a day with no parasite, since SLiM calls it once per existing
-individual; that is why importation is seeded in `early()` (§2.1). Seasonality and vector control
-are not phases of their own: they scale the biting rate inside `reproduction()`'s bite loop, and the
-seasonal factor scales the import rate in `early()` (§9).
+Seasonality and vector control are not steps of their own: they scale the biting rate in the bite
+loop, and seasonality also scales the import rate ([section 4]). Imports arrive in `early()`, because
+`reproduction()` does not run on a day with no parasite (D38).
 
-A run ends at `SIM_DAYS`, or earlier if it goes extinct or never starts. It goes extinct on the
-first tick on which no parasite is left in any host or mosquito, hypnozoites included, and no
-importation is still to come; every further tick would then be empty, so the run ends there. It
-writes the tree sequence; its `events.tsv` and `state.tsv` stop on that tick; and its `params.tsv`
-ends with the tick as `EXTINCT_TICK` (D5), also when the tick is `SIM_DAYS` itself. `run_sim()`
-then gives a message, and the run's `extinct_tick` holds the tick; it is `NA` for a run that did not
-go extinct. The functions that summarise a window of a run take its length from `SIM_DAYS`, so the
-days after an extinction count as days with no parasite (D49). An importation is still to come until
-the run has passed the last day on which one can arrive, the pulse day or the import window's last
-day inside the run (§8); a pulse or window that falls outside the run brings nothing. A window
-inside the run counts to its last day even while its rate is 0, as under a border closed by
-`IMPORT_RATE_BOOST = 0`, so a run that dies out meanwhile goes extinct only once that day has
-passed.
+A run ends at `SIM_DAYS`, or earlier if it goes extinct: no parasite is left in any host or
+mosquito, hypnozoites included, and no import is still to come. A founder-free run
+(`N_FOUNDER_HOSTS = 0`) whose imports all fail to establish an infection never starts. Both kinds of
+run still write their outputs, and `params.tsv` records the outcome as an `EXTINCT_TICK` or a
+`NEVER_STARTED` row. The functions that summarise a window of a run count the days after an
+extinction as days with no parasite (D49). See `?load_run` for the details, and D5 for the reasons.
 
-A founder-free run (`N_FOUNDER_HOSTS = 0`) starts only from its imports, and they can all fail to
-establish a parasite: by chance, through a Poisson rate that draws none or imports that take in
-neither compartment, or because the settings let none take, as with `P_PRIMARY = 0` and a
-hypnozoite batch mean of 0, or an import rate that is 0 throughout its window. Such a run **never
-starts**. It ends on the first tick after its last import day, but not before tick 10, or on its
-last day if that comes first, and writes its outputs as an extinct run does. Unlike extinction,
-this is decided on the last day whatever the import schedule, so every run that never had a
-parasite is marked: its `params.tsv` ends with a `NEVER_STARTED` row, `run_sim()` says so, and the
-run's `never_started` is `TRUE` (D5). Such a run holds no parasite: its tree sequence has no
-nodes, and its events are at most imports that did not take. Every function that reads a run
-takes it, with empty tables, zero counts or NA. A founder-free run with no import path inside it at all is refused
-before SLiM starts.
+A hypnozoite batch that runs out during the day is removed the same day, so it cannot relapse after
+it has run out. A batch emptied by radical cure or mass drug administration (MDA) is removed the
+next day, and cannot relapse in between.
 
-Ordering matters for one subtlety: a batch exhausted during `reproduction()` is **retired** by
-setting `batch_count = 0`, and killed by the cleanup pass at the top of `early()` in the **same**
-tick, so there is no activation lag. A batch emptied by radical cure or MDA, which run later in
-`early()`, stays until the next tick's cleanup, and `reproduction()` skips it in between.
-(Retirement is recorded on the batch itself rather than in a global list, which sidesteps the Eidos
-scoping trap described in the
-[implementation notes](https://shaziaruybal.github.io/malariafwd/IMPLEMENTATION_NOTES.html).)
-
-Population sizes are **fixed**: `N_HOSTS` humans, `N_MOSQ` mosquitoes. A mosquito that dies is
+Population sizes are fixed: `N_HOSTS` humans, `N_MOSQ` mosquitoes. A mosquito that dies is
 replaced by a susceptible one, so vector density is constant and there is no larval or
 density-dependent vector ecology.
 
@@ -176,7 +114,7 @@ for each tick t:
         n_act ~ Binomial(batch_count(b), alpha_eff)                     # activation
         n_die ~ Binomial(batch_count(b) - n_act, mu / (1 - alpha_eff))  # competing death
         batch_count(b) <- batch_count(b) - n_act - n_die
-        if n_act > 0:  seed ONE blood-stage episode, addCloned(b)   # IBD = 1 to origin
+        if n_act > 0:  start ONE blood-stage clone, a copy of b     # IBD = 1 to origin
         if batch_count(b) == 0:  retire b
 
     # --- second compartment of an import that arrived on the PREVIOUS tick ---
@@ -187,17 +125,17 @@ for each tick t:
     for each mosquito m:
         if runif(1) >= biting_rate_eff(t):  continue
         h <- a uniformly chosen host
-        broods <- sampleTransmissibleMosqBroods(m)       # n ~ ZT(LAMBDA_SPOROZOITES), past the EIP
+        products <- draw from m's products past the EIP   # n ~ ZT(LAMBDA_SPOROZOITES)
         if m infectious and blood_stage_lineages(h) < MAX_MOI:   # patent, subpatent, or gained today
             if runif(1) < P_TRANS_VH:
-                inoculateMosquitoToHuman(broods, h)          # ONE Geom(nu) batch, split over k
+                inoculate h with the products            # ONE Geom(nu) batch, split over them
         if h infectious and runif(1) < P_TRANS_HV:            # by a clone it held before today
             if active_lineages(m) < MAX_LINEAGES_PER_MOSQ:
-                seedBroodFromHuman(m, h)                     # n ~ ZT(LAMBDA_OOCYSTS) meioses
+                m takes up from h                        # n ~ ZT(LAMBDA_OOCYSTS) meioses
 
     # --- recrudescence ---
     for each suppressed clone whose delay has run out:
-        seed ONE blood-stage episode, addCloned(the holder)   # IBD = 1 to the holder, which retires
+        start ONE blood-stage clone, a copy of it   # IBD = 1 to the suppressed clone, which retires
 
   early():
     kill every dormant batch with batch_count == 0        # cleanup, same tick
@@ -216,20 +154,16 @@ for each tick t:
         # IMPORT_RATE_BOOST from the trigger
     pick min(n_imp, N_HOSTS) distinct hosts uniformly at random      # at most one import per host
     a host already carrying MAX_MOI blood-stage lineages takes none  # vh_inoculation_import_no_take
-    for each other host: roll primary and batch as a bite does, and if either takes, mint an
-        unrelated founder genotype and move it in (vh_inoculation_import_no_take if neither)
+    for each other host: roll primary and batch as a bite does, and if either takes, create an
+        unrelated genome and move it in (vh_inoculation_import_no_take if neither)
     queue the hypnozoite batch of each import that took both, to be cloned next tick
 
   late():
     write state.tsv                                       # and the tree sequence at the end
 ```
 
-Importation is seeded in `early()`, not `reproduction()`: SLiM calls `reproduction()` once per
-*existing* individual, so an empty parasite population would never run it and the import could
-never land. A genome can only be minted outside `reproduction()` via `addSubpop()`, so an import
-is created in a disposable subpopulation and moved into its host with `takeMigrants()`. Its
-hypnozoite batch must be a *clone* of that genome to be IBD 1 to it, and SLiM refuses to clone a
-genome minted on the same tick, which is why the second compartment waits one tick.
+An import that brings both a blood-stage infection and hypnozoites gets its batch the day after it
+arrives, as a copy of the imported genome (D38).
 
 ---
 
@@ -242,19 +176,19 @@ structure figure at the top of this page):
 |---|---|
 | S<sub>0</sub> | uninfected, no reservoir |
 | I<sub>0</sub> | blood-stage infection, no reservoir |
-| S<sub>L</sub> | hypnozoites only — **invisible to blood surveys** |
-| I<sub>L</sub> | blood stage **and** hypnozoites |
+| S<sub>L</sub> | hypnozoites only |
+| I<sub>L</sub> | blood stage and hypnozoites |
 
-**No intrinsic incubation.** Blood stage begins at inoculation, so hosts are *not* SEI. Liver-stage
-development time (~9 days in reality) is not represented in the current model, but will be implemented in future.
+**No liver-stage delay.** The blood stage begins at inoculation, so hosts have no exposed
+(incubating) state. In reality liver-stage development takes about 9 days (assumption 2, [section 11];
+see the [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
-**No immunity.** There is no acquired blood-stage, anti-parasite, pre-erythrocytic or
-transmission-blocking immunity, and no age structure. This is a deliberate scope decision for the
-first version of the model: immunity would confound the genetic signals the model exists to measure,
-and vivax immunity parameters are poorly identified. It is the single largest simplification in the
-model (§11, and the [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)), but future
-versions will explore lineage-specific immunity and exposure-related immunity (e.g. age
-structure/heterogeneity).
+**No immunity.** There is no acquired immunity of any kind (blood-stage, anti-parasite,
+pre-erythrocytic or transmission-blocking), and no age structure. Immunity would confound the
+genetic signals the model is built to measure, and the parameters of vivax immunity are poorly
+identified. This is the largest simplification in the model (assumption 1, [section 11]). Immunity
+specific to a lineage, and immunity that grows with exposure, are on the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html).
 
 **Blood-stage duration** is geometric: each patent clone clears independently each day with
 probability
@@ -265,22 +199,16 @@ P_BLOOD_CLEAR = 1 / MEAN_BLOOD_STAGE_DURATION     # = 0.01667 at 60 days: mean d
 
 This is White et al. (2014)'s clearance rate r = 1/60 per day, used as a daily probability.
 
-There is no age ceiling: an untreated clone ends only by this daily draw. Clearance is
-**per clone**, so a polyclonal host loses its clones independently and MOI decays rather than
-collapsing at once. A clone cannot clear on the day its blood stage began, and a subpatent clone
-makes no draw (§9a).
+There is no age ceiling: an untreated clone ends only by this daily draw. Clearance is per clone,
+so a polyclonal host loses its clones one at a time rather than all at once. A clone cannot clear
+on the day its blood stage began, and a subpatent clone makes no draw ([section 9a]).
 
-**Superinfection** is allowed and gated by `MAX_MOI` = 20, which is at least 1 (1 means no
-superinfection). The gate is the same for every new inoculation, a local bite or an import: a host
-already carrying `MAX_MOI` blood-stage lineages, patent or subpatent, has the **whole** inoculation
-skipped — primary *and* hypnozoite batch, so the reservoir also stops being topped up — whether or
-not those lineages are infectious (at `SUBPATENT_INFECTIVITY = 0` subpatent clones are not). The
-check comes before the bite's `P_TRANS_VH` draw, and counts the clones the host gained earlier the
-same day, by a relapse or a bite. **Relapses bypass the gate entirely**, so realised MOI can exceed
-it; so can a bite that delivers several genotypes, which the gate admits whole, and a founder host's
-copy of another founder's genome (D40). At 20 it is a
-runaway guard that essentially never binds (COI is typically 1–3); set it low and you are measuring
-the cap, not the biology.
+**Superinfection** is limited by `MAX_MOI` (20 by default; 1 means no superinfection). A host that
+already carries `MAX_MOI` blood-stage lineages, patent or subpatent, takes no new bite or import, so
+it gains no new hypnozoites either. This holds whether or not those lineages are infectious, and the
+count includes the clones the host gained earlier the same day. Relapses are not limited, a bite
+that delivers several genotypes is admitted whole, and a founder host can carry a copy of another
+founder's genome (D40), so COI can exceed `MAX_MOI`. The default is 20 (D10).
 
 ---
 
@@ -288,18 +216,20 @@ the cap, not the biology.
 
 Standard S<sub>v</sub> → E<sub>v</sub> → I<sub>v</sub>, with:
 
-- **Biting:** `BITING_RATE` = 0.1 is the per-*mosquito* daily biting probability. The
-  Ross–Macdonald per-human rate is `ma = BITING_RATE × N_MOSQ / N_HOSTS`, **not** this value
-  directly — a frequent source of confusion when comparing to the literature.
+- **Biting:** `BITING_RATE` (0.1) is the daily probability that one mosquito bites. Bites per
+  human per day are `BITING_RATE × N_MOSQ / N_HOSTS`, the Ross–Macdonald `ma`; compare this, not
+  `BITING_RATE`, with published biting rates (see the [Choosing parameters vignette](https://shaziaruybal.github.io/malariafwd/articles/parameters.html)).
 - **Transmission probabilities:** `P_TRANS_VH` = 0.5 (`b`, bite infects human),
   `P_TRANS_HV` = 0.5 (`c`, mosquito infected by biting an infected human).
 - **Lifespan:** geometric, mean `MOSQ_LIFESPAN` = 10 days (daily death probability 1/10).
-- **EIP:** **fixed** at `EIP_DAYS` = 10 days — not temperature-dependent, not distributed.
-- **Carrying capacity:** `MAX_LINEAGES_PER_MOSQ` = 20 lineages; uptake is skipped above it. No
-  fitness cost of burden (mortality and transmissibility do not decline with parasite load).
+- **Extrinsic incubation period (EIP):** fixed at `EIP_DAYS` = 10 days, neither
+  temperature-dependent nor distributed.
+- **Carrying capacity:** `MAX_LINEAGES_PER_MOSQ` = 20 lineages: a mosquito carrying 20 lineages
+  takes up no more. There is no fitness cost of burden: mortality and transmissibility do not
+  change with parasite load.
 
-Mosquito death removes all of its broods and parasite lineages, so a mosquito is a hard transmission bottleneck. Every
-mosquito starts uninfected: the founders are hosts (§3).
+A mosquito's death removes all the parasites it carries, so each mosquito is a bottleneck for
+transmission. Every mosquito starts uninfected: the founders are hosts ([section 3]).
 
 ### 4.1 Mapping to Ross–Macdonald quantities
 
@@ -312,14 +242,14 @@ EIR = ma * s * 365                         # infectious bites per person-year
 MU_MOSQ = 1 / MOSQ_LIFESPAN                # daily mosquito mortality
 ```
 
-`EIR` is **emergent**, not a parameter, and `state.tsv` counts it: `infectious_bites` on a host's
-row is the number of bites the host received that day from a mosquito carrying a product past the
-EIP, whatever the bite then did (§14.2), so the EIR is their sum over hosts and days divided by
-person-years, `N_HOSTS` times the days over 365; `summarise_run()` reports it over its window as
-`eir_per_py`. The formula above, with `s` read from `state.tsv` as the
-share of mosquitoes with `n_transmissible > 0`, gives about 1 − 1/`MOSQ_LIFESPAN` of it (about 0.9
-at the default 10 days), because the snapshot is taken after the day's mosquito deaths; it also
-assumes a constant biting rate, so with seasonality, vector control or a boost its error can go
+The entomological inoculation rate (EIR) is a result of the model, not a parameter.
+`infectious_bites` in `state.tsv` counts the bites a host received each day from a mosquito
+carrying a product past the EIP, whatever the bite then did ([section 14.2]). The EIR is their sum
+over hosts and days divided by person-years, and `summarise_run()` reports it as `eir_per_py`. The
+formula above, with `s` read from `state.tsv` as the share of mosquitoes with
+`n_transmissible > 0`, gives only about 1 − 1/`MOSQ_LIFESPAN` of it (about 0.9 at the default of 10
+days), because `state.tsv` records the mosquitoes after the day's deaths. The formula also assumes a
+constant biting rate, so with seasonality, vector control or a resurgence boost its error can go
 either way. Use the count.
 
 **Seasonality** modulates the biting probability:
@@ -328,36 +258,34 @@ either way. Use the count.
 biting_rate_eff(t) = BITING_RATE * (1 + SEASONAL_AMP * cos(2*pi*(t - SEASONAL_PHASE)/365))
 ```
 
-clamped at ≥ 0, with `SEASONAL_PHASE` the day-of-year of the **peak** (the curve is a `cos`; a
-`sin` would put the peak ~91 d later, D36). `SEASONAL_AMP` is non-negative and 0 means no
-seasonality; ≈ 0.85 gives strong annual peaks swinging biting between roughly 0.15× and 1.85× the
-mean.
+clamped at 0 or more, with `SEASONAL_PHASE` the day of the year on which biting peaks (D36).
+`SEASONAL_AMP` is 0 or more, and 0 means no seasonality. An amplitude of about 0.85 gives strong
+annual peaks, with biting between about 0.15 and 1.85 times its mean.
 
-> **Scale warning.** `ma` depends on the ratio `N_MOSQ / N_HOSTS`, so scaling hosts and mosquitoes
-> together leaves it unchanged, while changing one without the other changes transmission. Even at
-> a fixed ratio, prevalence and COI depend on scale, through the numbers of founders and imports
-> and through chance fade-out, which is stronger in a small population: a biting rate calibrated
-> at 150 hosts need not transfer to 400 hosts. Calibrate at the scale you intend to publish.
+`ma` depends on the ratio `N_MOSQ / N_HOSTS`, so scaling hosts and mosquitoes together leaves it
+unchanged, while changing one without the other changes transmission. Even at a fixed ratio,
+prevalence and COI depend on the population size, through the numbers of founders and imports and
+through chance fade-out, which is stronger in a small population. A biting rate calibrated at 150
+hosts need not transfer to 400 hosts, so calibrate at the scale you intend to publish.
 
 ---
 
 ## 5. The hypnozoite reservoir
 
-Follows the **White et al. 2014** batch model.
+The reservoir follows the batch model of White et al. (2014).
 
-- Each transmitted genotype may cause an **active primary infection** with probability
-  `P_PRIMARY` = 1.0 (White's base model treats this as certain given successful inoculation), and
-  **independently** establishes a batch of hypnozoites.
-- **Batch size** is geometric with mean `NU_HYPNOZOITE_BATCH` (ν), 3 by default (§13).
-  **The batch is drawn once per *bite*** and split uniformly across the co-inoculated
-  genotypes, matching White's per-bite parameterisation (§12). Both, either, or neither of primary
-  and batch can occur for a given genotype.
+- Each transmitted genotype causes a primary blood-stage infection with probability `P_PRIMARY`
+  (1 by default, as in White's base model), and independently leaves hypnozoites.
+- **Batch size** is geometric with mean `NU_HYPNOZOITE_BATCH` (ν), 3 by default ([section 13]). The
+  batch is drawn once per bite and split evenly across the genotypes the bite delivers, as in
+  White's per-bite parameterisation ([section 12]). A genotype can have a primary infection, a hypnozoite batch, both or
+  neither.
 - **Founder hosts** are seeded with a blood-stage clone and no batch: a founder carries hypnozoites
   only once a bite or an import gives it a batch.
 - **Activation:** each hypnozoite activates at `ALPHA_ACTIVATE` = 1/170 per day, an average carriage
   of about 170 days (Mehra et al. 2024b, as Mehra & Taylor 2026 use it; White et al. 2014 estimate
-  1/332). An activation produces **one blood-stage clone** representing however many
-  clonal hypnozoites activated that tick.
+  1/332). An activation produces one blood-stage clone, however many hypnozoites of
+  the batch activated that day.
 - **Death:** `MU_HYPNOZOITE` = 1/442 per day (as in Mehra et al. 2024a, who credit White et al. 2014,
   whose table gives 1/425), competing with activation.
 - **Latency:** `K_LATENCY` = 0 (tropical) or 2 (temperate), with `DELTA_LATENCY` = 1/100 governing
@@ -365,32 +293,25 @@ Follows the **White et al. 2014** batch model.
 - **No age ceiling:** a batch empties only by activation and death, as in White et al. (2014), so
   the long late-relapse tail survives; `MU_HYPNOZOITE` must be above 0 so every batch ends.
 
-**A relapse is a clone of its originating hypnozoite** (`addCloned`), so relapse-to-origin IBD is
-exactly 1. Relative to a host's *prior observed* infection it can be clonal, sibling, half-sibling
-or unrelated — which is a useful feature of the model to explore relapse identifiability.
+**A relapse is a clone of the hypnozoite it came from**, so its IBD to that hypnozoite is exactly 1.
+Compared with the host's previous observed infection it can be clonal, a sibling, a half-sibling or
+unrelated, which is what makes relapse identifiability worth studying. These different genetic relationships will arise dynamically based on the epidemiology, i.e. outcrossing and inbreeding/selfing rates. 
 
-**A relapse can start while a patent clone of its own lineage is still in the host**, most often the
-primary from the same bite or an earlier relapse of the same batch: at the defaults about 80% of
-relapses do. Such a relapse is logged and counted like any other, as a new episode and a new
-acquisition, and the lineage stays patent in the host until all its clones have cleared. It is drawn
-for detection like any other relapse, so the observation layer can report it, put it on the observed
-line list and schedule a course for it; at the default `P_DETECT_RELAPSE = 1` every one is reported.
-A real observer would see only the infection already there, not a recurrence or a new clone. Its
-`hypnozoite_activation` row has `into_patent_lineage = 1` (§14.1), and `exclude_masked = TRUE` on
-`classify_cases()`, `relapse_fraction()` and `force_of_infection()` leaves it out. The flag looks
-only at clones born on earlier days: a relapse that starts on the same day as another clone of its
-lineage in the host (another batch waking, a recrudescence or a bite) is not flagged for that clone,
-so two batches of one lineage that wake together, with no earlier clone of it in the host, are both
-0.
+**Masked relapses.** A relapse can start while a patent clone of its own lineage is still in the
+host, most often the primary from the same bite or an earlier relapse of the same batch. At the
+defaults about 80% of relapses do. Such a relapse is logged, counted and detected like any other,
+but a real observer would see only the infection already there, not a recurrence. We call it a
+masked relapse: its `hypnozoite_activation` row has `into_patent_lineage = 1` ([section 14.1]), and
+`exclude_masked = TRUE` leaves it out of `classify_cases()`, `relapse_fraction()` and
+`force_of_infection()`. Only clones that began on earlier days count, so two batches of one lineage
+that reactivate on the same day, with no earlier clone of that lineage in the host, are both 0.
 
-> **Structural consequence worth stating explicitly.** Because the batch is divided among the
-> genotypes that establish primaries, and `P_PRIMARY` = 1, **reservoir genotypes are a subset of
-> blood-stage genotypes**: no relapse can raise a genotype the host's blood did not carry at that
-> bite. A bite that delivers several genotypes seeds hypnozoites of each of them, so a relapse can
-> differ genetically from the clone it follows without a second bite; at `LAMBDA_SPOROZOITES` = 0,
-> one genotype a bite, that needs separate bites.
-> This is a known limitation; see assumption 5 in §11 and the first entry in the
-> [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html).
+**Relapses carry blood-stage genotypes.** At the default `P_PRIMARY = 1`, a bite's hypnozoites are
+clones of the genotypes it delivers to the blood, so a relapse can only carry a genotype the host's
+blood carried after that bite (assumption 5, [section 11]). A bite that delivers several genotypes
+leaves hypnozoites of each, so a relapse can still differ from the clone it follows without a
+second bite. See the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html) for some future developments related to hypnozoite dynamics.
 
 ### 5.1 Formal specification
 
@@ -400,10 +321,10 @@ so two batches of one lineage that wake together, with no earlier clone of it in
 P(N = n) = 1/(1 + nu) * (nu / (1 + nu))^n ,    n = 0, 1, 2, ...      E[N] = nu
 ```
 
-So a non-trivial fraction of bites deposit **no** hypnozoites at all: `P(N = 0) = 1/(1 + ν)` —
-**25.0% at ν = 3**, 16.7% at ν = 5, 11.1% at ν = 8.
+So some bites leave no hypnozoites at all: `P(N = 0) = 1/(1 + ν)`, which is 25.0% at ν = 3, 16.7%
+at ν = 5 and 11.1% at ν = 8.
 
-**Activation and death are competing risks** applied daily, per hypnozoite, with activation drawn
+**Activation and death are competing risks**, applied daily, per hypnozoite, with activation drawn
 first and death drawn from the survivors, so that each day a hypnozoite activates with
 probability alpha and dies with probability mu:
 
@@ -424,18 +345,16 @@ At the defaults `ALPHA_ACTIVATE` = 1/170 and `MU_HYPNOZOITE` = 1/442:
 | quantity | value |
 |---|---|
 | α + μ | 0.008145 /day |
-| P(activate rather than die) | **0.722** |
-| mean time to activation-or-death | **122.8 days** |
-| expected relapsing hypnozoites per bite at ν = 3 | **2.17** |
+| P(activate rather than die) | 0.722 |
+| mean time to activation or death | 122.8 days |
+| expected relapsing hypnozoites per bite at ν = 3 | 2.17 |
 | …at ν = 5 | 3.61 |
 | …at ν = 8 | 5.78 |
 
-**Note the relapse/hypnozoite distinction.** Multiple hypnozoites in the *same* batch activating
-on the same tick collapse into **one** relapse, a single blood-stage clone (they are clonal, so they
-are genetically one thing). The expected number of relapses is therefore lower than the 2.17
-relapsing hypnozoites per bite at the default ν = 3, and depends on batch size — a larger batch
-yields more simultaneous activations and so proportionally fewer relapses per hypnozoite. This is
-why relapse *rate* is not linear in ν.
+**Relapses and hypnozoites.** Hypnozoites of one batch that activate on the same day give one
+relapse, a single blood-stage clone, because they are clonal. So a bite at the default ν = 3 gives
+fewer relapses than its 2.17 relapsing hypnozoites, and a larger batch gives proportionally fewer
+relapses per hypnozoite. This is why the relapse rate is not linear in ν.
 
 **Temperate latency.** With `K_LATENCY = k > 0`, a new batch must pass `k` latency stages before
 its hypnozoites can activate, producing the long-latency phenotype (D25). Each day every latent
@@ -448,17 +367,17 @@ probability δ(1 − μ) / (1 − (1 − δ)(1 − μ)), close to δ / (δ + μ)
 P(relapse) = [δ(1 − μ) / (1 − (1 − δ)(1 − μ))]^k × α / (α + μ)
 ```
 
-which is **0.480** at `K_LATENCY = 2`, `DELTA_LATENCY = 1/100` and the shipped α, μ, against 0.722
+which is 0.480 at `K_LATENCY = 2`, `DELTA_LATENCY = 1/100` and the shipped α, μ, against 0.722
 without latency. Without deaths a batch would stay latent k / δ days on average (200 at k = 2).
 Because latent hypnozoites die, survival favours the batches that move through latency quickly: a
 hypnozoite that leaves latency alive, as every relapse must, has been
-latent k / (1 − (1 − δ)(1 − μ)) days on average, **163** at k = 2, δ = 1/100 and the shipped μ. Its
+latent k / (1 − (1 − δ)(1 − μ)) days on average, 163 at k = 2, δ = 1/100 and the shipped μ. Its
 relapse follows 1 / (α + μ) days later on average, so about 286 days after the bite at k = 2. A
 batch does not activate on the day it leaves latency. `K_LATENCY = 0` (tropical) makes activation
 immediately eligible.
 
-**Resurgence boosts.** From `RESURGENCE_TRIGGER_TICK`, `alpha_eff = ALPHA_ACTIVATE ×
-ALPHA_ACTIVATE_BOOST` (clamped so `alpha_eff <= 1 - mu`) and `nu_eff = ν × NU_HYPNOZOITE_BATCH_BOOST`.
+**Resurgence boosts.** From `RESURGENCE_TRIGGER_TICK` the α and ν of the draws above are replaced by
+their boosted values, `alpha_eff` and `nu_eff` ([resurgence boosts], section 9).
 
 ---
 
@@ -466,59 +385,58 @@ ALPHA_ACTIVATE_BOOST` (clamped so `alpha_eff <= 1 - mu`) and `nu_eff = ν × NU_
 
 This is where the genetics are generated.
 
-**Uptake.** A successful blood meal forms `n ~ zero-truncated Poisson(LAMBDA_OOCYSTS)` oocysts
-(negative binomial if `K_OOCYSTS > 0`, var = λ + λ²/K). Each oocyst is an independent meiosis with
-its own `oocyst_id`; all oocysts from one meal share a `brood_id`.
+**Uptake.** A successful blood meal forms `n ~ zero-truncated Poisson(LAMBDA_OOCYSTS)` oocysts, or
+a zero-truncated negative binomial with variance λ + λ²/K if `K_OOCYSTS > 0`, since oocyst counts in
+vivax membrane feeding are overdispersed (Miura et al. 2020). Each oocyst is an independent meiosis
+with its own `oocyst_id`, and the oocysts from one meal, its brood, share a `brood_id`.
 
-> **λ is the PRE-truncation rate, not the mean count.** Conditioning away the zeros pulls the
-> realised mean up: λ = 1 → 1.58, λ = 2 → 2.31; with K = 1, λ = 2 → 3.0. Use `uptake_moments()` /
-> `uptake_calibrate()` to convert between a literature target and λ. Zero-*truncation* (not
-> inflation) is correct because `P_TRANS_HV` already decides whether the event succeeds — allowing
-> zeros would count failure twice.
+λ is the rate before zero-truncation, not the mean count. Removing the zeros raises the mean:
+λ = 1 gives a mean of 1.58 and λ = 2 a mean of 2.31, and with K = 1, λ = 2 gives 3.0. Use
+`uptake_moments()` and `uptake_calibrate()` to convert between a published mean and λ. The zeros
+are removed rather than added because `P_TRANS_HV` already decides whether uptake happens, so
+allowing zero oocysts would count a failure twice.
 
-**Gamete draw.** Each oocyst draws **two gametes independently and uniformly** from the host's
-gametocyte pool. Selfing vs outcrossing **emerges** from whether the two happen to share a lineage;
-it is not rolled as a coin flip. This reproduces P(outcross) = 1 − Σpᵢ² as a marginal *and* gives
+**Gamete draw.** Each oocyst draws two gametes independently and uniformly from the host's
+gametocyte pool. Whether the oocyst is selfed or outcrossed follows from whether the two share a
+lineage; it is not drawn separately. This reproduces P(outcross) = 1 − Σpᵢ² as a marginal *and* gives
 the correct pairing P(i,j) ∝ pᵢpⱼ (Wong et al. 2018); rolling outcrossing first and then picking two
 distinct lineages would give the marginal but not the pairing.
 
-**Meiosis.** An outcrossed oocyst yields a full **tetrad** by per-chromosome four-strand meiosis
-(D14): the zygote's two genomes replicate into four chromatids per chromosome, and each chiasma
-joins a chromatid carrying one parent's sequence with one carrying the other's, both chosen at
-random. Meiosis I sends the two chromatids that carry the same parent at a chromosome's centromere
-to the same pole, drawn independently for each chromosome, and meiosis II gives one to each product
-of that pole; so the four products form two pairs of meiosis II sisters, the same pairs on every
-chromosome — consistent with the tetrad recombination described in single-cell sequencing work
-(Nkhoma et al. 2020; §6.2). Every product carries the full map of crossovers. On the full
-14-chromosome map none is a copy of a parent; with a `CHROMOSOMES` subset or a small `RECOMB_RATE`,
-a product with no switch is a copy of its parent and keeps that parent's lineage. A selfed oocyst
-yields four identical products, stored as **one** object with `spz_weight = 4` — a storage
-optimisation that keeps object count from scaling with clonal output, corrected for at sampling.
+**Meiosis.** An outcrossed oocyst yields a full tetrad, four products of four-strand meiosis on
+each chromosome ([section 6.2], D14). On the full 14-chromosome map no product is a copy of a parent.
+With a `CHROMOSOMES` subset or a small `RECOMB_RATE`, a product with no crossover is a copy of its
+parent and keeps that parent's lineage. A selfed oocyst yields four identical products, stored as
+one object with `spz_weight = 4` and counted four times when a bite draws sporozoites.
 
-**Gametocyte gating.** A blood-stage infection is transmissible only from
-`gametocyte_ready_tick = start + GAMETOCYTE_DELAY` and only if it carries gametocytes (per-infection
-Bernoulli, `P_GAMETOCYTE`). Defaults are the identity (0 and 1.0). Vivax gametocytes appear early —
-at or near symptom onset, unlike ~10–12 d in falciparum (Bousema & Drakeley 2011;
-Koepfli et al. 2021) — so a realistic preset is a short delay plus high carriage (≈3 and ≈0.9).
+**Gametocytes.** A blood-stage infection is transmissible only from `GAMETOCYTE_DELAY` days after it
+starts, and only if it carries gametocytes. Carriage is drawn once per blood-stage clone, with
+probability `P_GAMETOCYTE`, and holds for the clone's life: a clone that draws no gametocytes never
+becomes transmissible. At the defaults, 0 days and 1, there is no delay and every clone carries
+gametocytes. Vivax gametocytes appear at or near symptom onset, rather than after about 10 to 12
+days as in falciparum (Bousema & Drakeley 2011; Koepfli et al. 2021), so a realistic setting is a
+short delay and high carriage, such as `GAMETOCYTE_DELAY = 3` and `P_GAMETOCYTE = 0.9`: nine clones
+in ten become transmissible, three days after they begin, and the tenth never does.
 
 **Inoculation.** A bite draws `n ~ ZT(LAMBDA_SPOROZOITES)` products from everything past the EIP,
-**weighted by `spz_weight`**, then collapses repeat draws to one object per distinct lineage.
+weighted by `spz_weight`, and keeps one genome per distinct lineage drawn. `ZT` is zero-truncated:
+the count is drawn conditional on being at least 1, so a bite that transmits always delivers at
+least one product ([section 6.1]).
 
-> **`LAMBDA_SPOROZOITES` defaults to 2**, so a bite samples 2.31 products on average and delivers
-> several genotypes, co-transmitted, whenever it draws more than one lineage the mosquito carries;
-> the table in §13 gives the share of bites that do at each ν of the calibration. At 0, which
-> `drawZTCount` maps to exactly 1, every bite delivers exactly one genotype, whatever the mosquito
-> carries. No study has measured the genotypes a natural bite delivers, so the default is
-> potentially an assumption to sweep (the [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)),
-> however the draw implemented here is sensible.
+`LAMBDA_SPOROZOITES` is 2 by default, so a bite draws 2.31 products on average and delivers
+several genotypes whenever it draws more than one of the lineages the mosquito carries. The table in
+[section 13] gives the share of bites that do, at each ν of the calibration. At 0, every bite delivers
+exactly one genotype, whatever the mosquito carries. No study has measured how many genotypes a
+natural bite delivers, so treat this default as an assumption and test it
+(S1, [sensitivity analysis considerations]).
 
 ### 6.1 The zero-truncated count distributions
 
-Both `LAMBDA_*` parameters feed `drawZTCount(lambda, k)`:
+Both λ parameters are drawn the same way, with `k` set by `K_OOCYSTS` for oocysts and 0 for
+sporozoites:
 
 ```
-lambda <= 0           -> returns exactly 1          (the shipped default)
-k <= 0                -> X ~ ZT-Poisson(lambda)
+lambda <= 0           -> exactly 1
+k <= 0                -> X ~ ZT-Poisson(lambda)                  (the default)
 k >  0                -> X ~ ZT-NegBinomial, i.e. Poisson(Gamma(lambda, k)) rejected until > 0
 ```
 
@@ -541,42 +459,54 @@ The negative-binomial case has `var = λ + λ²/K`, so Poisson is the `K → ∞
 is a strict superset. Use `uptake_moments(lambda, k)` to see what a setting produces and
 `uptake_calibrate(mean, var)` to invert a literature target.
 
-> **Zero-truncation, not zero-inflation.** `P_TRANS_HV` / `P_TRANS_VH` already decide whether the
-> event happens at all, so the zeros in a membrane-feeding dataset are already represented;
-> inflating here would double-count them. Between-donor gametocytaemia variation is likewise
-> already emergent. `K_OOCYSTS` therefore captures only **residual within-feed overdispersion**.
+The zeros in a membrane-feeding dataset are already represented by `P_TRANS_HV` ([section 6]), and
+the variation in gametocytaemia between donors follows from the model, so `K_OOCYSTS` stands only
+for the overdispersion that remains within one feed.
 
 ### 6.2 Tetrad genetics and the expected IBD ladder
 
-Every oocyst produces four meiotic products. For an **outcrossed** oocyst each is a mosaic of the
-two parents. Chiasmata fall at Poisson points, twice the per-product map length per bivalent, and
-each joins a random chromatid of each parent at that locus; every crossover is reciprocal, the two
-chromatids exchanging everything beyond it. Meiosis I then keeps together the two chromatids that
-carry the same parent at the chromosome's centromere, and meiosis II separates them. The
-centromeres are those of the PvP01 annotation (`PVP01_CEN01`–`PVP01_CEN14`, Sanger/GeneDB, released
-with Auburn et al. 2016). So at every locus two of the four products carry each parent's allele
-(2:2 segregation), each chromosome assorts independently, every product carries the documented
-17.9 M of within-chromosome crossovers, and the products form two pairs of meiosis II sisters.
+Every oocyst produces four meiotic products, one tetrad. A selfed oocyst gives four copies of its
+one parent. An outcrossed oocyst gives four mosaics of its two parents, and each chromosome is built
+in three steps:
+
+1. **Crossovers.** The two parental copies of the chromosome pair up as a bivalent, four chromatids
+   in all, two from each parent. Crossovers fall along it at Poisson points, at twice the
+   per-product map length: a crossover changes only two of the four chromatids, so the bivalent
+   needs twice the rate to leave each product the documented map length.
+2. **Exchange.** Each crossover joins one chromatid of each parent, drawn at random, and is
+   reciprocal: the two swap everything beyond that point. So at every position two of the four
+   products carry one parent's allele and two carry the other's (2:2 segregation).
+3. **Segregation.** Meiosis I keeps together the two chromatids that carry the same parent at the
+   chromosome's centromere, and sends the other two to the other cell; meiosis II then separates
+   each pair into single products. The two products that travelled together through meiosis I are
+   sisters, so each tetrad holds two pairs of sisters. Centromere positions are those of the PvP01
+   annotation (`PVP01_CEN01`–`PVP01_CEN14`, Sanger/GeneDB, released with Auburn et al. 2016).
+
+The 14 chromosomes go through this independently of one another, so they assort independently, and
+every product carries the documented 17.9 Morgans of within-chromosome crossovers.
 
 Expected IBD, used throughout as a validation ladder:
 
 | pair | expected IBD | note |
 |---|---|---|
-| a lineage with itself / a clone | **1.000** | verified exact |
-| relapse vs its originating hypnozoite | **1.000** | `addCloned`; verified |
-| any two products of one oocyst | **1/3** on average | for unrelated parents; 1/3 + 2f/3 when the parents share a fraction f |
-| meiosis II sisters (2 of the 6 pairs) | **~0.60** | the same parent at every centromere |
-| the other pairs of one oocyst (4 of 6) | **~0.20** | opposite parents at every centromere |
+| a lineage with itself / a clone | 1.000 | verified exact |
+| a relapse and the hypnozoite it came from | 1.000 | verified exact |
+| any two products of one oocyst | 1/3 on average | for unrelated parents; 1/3 + 2f/3 when the parents share a fraction f |
+| meiosis II sisters (2 of the 6 pairs) | about 0.60 | the same parent at every centromere |
+| the other pairs of one oocyst (4 of 6) | about 0.20 | opposite parents at every centromere |
 | full siblings (same two parents, different oocysts) | 1/2 | |
 | half siblings (one parent shared) | 1/4 | |
 | unrelated founders | 0 | independent roots |
 
-With all 14 chromosomes and unrelated parents the same-oocyst distribution is **bimodal**: sisters
-around 0.60 and the other pairs around 0.20 (overall sd about 0.20, 5–95% about 0.12–0.67). Meiosis I
-pairs the products alike on every chromosome, so a pair's sharing is correlated across chromosomes;
-a random deal of chromatids per chromosome, as in Wong et al. (2018), would make every pair look
-alike, around 1/3 (sd about 0.08). On the full map no pair shares nothing; on a single chromosome
-the distribution is far wider.
+With all 14 chromosomes and unrelated parents the same-oocyst distribution is bimodal: sisters
+around 0.60 and the other pairs around 0.20 (overall sd about 0.20, 5–95% about 0.12–0.67). The two
+modes come from step 3. Which parent's centromere goes to which cell is drawn afresh for every
+chromosome, but the split of the four products into two pairs is the same throughout, so a sister
+pair carries the same parent at every centromere and each of the other four pairs carries opposite
+parents at every centromere. A pair's sharing is therefore correlated along the genome instead of
+averaging out. Dealing the chromatids afresh on each chromosome, as in Wong et al. (2018), removes
+that correlation and makes every pair look alike, around 1/3 (sd about 0.08). On the full map no
+pair shares nothing; on a single chromosome the distribution is far wider.
 
 Sequenced meioses show this pairing. Nkhoma et al. (2020) sequenced P. falciparum infections cell
 by cell and captured a complete tetrad, the four products of one meiosis (their Figure 6). Read
@@ -595,12 +525,10 @@ within-chromosome crossover rate:  7.4e-7 per bp   (13.5 kb/cM; euchromatic core
 at each of the 13 chromosome junctions:  r = 0.5   (independent assortment)
 ```
 
-The 14 chromosomes are concatenated into **one linkage group**, with `r = 0.5` in SLiM's map at
-each junction. `seedTetrad()` discards the junction draws and assorts the chromosomes itself, by
-meiosis I at each centromere, which gives every product exactly `r = 0.5` across each junction.
-This is genetically equivalent to explicit multi-chromosome simulation for every IBD quantity the
-package reports, and keeps a single `.trees` file — explicit SLiM multi-chromosome writes a
-*directory* of per-chromosome tree sequences, which would require rewriting the entire IBD pipeline.
+The 14 chromosomes are simulated as one linkage group, and each product assorts the chromosomes
+independently at meiosis I, so it has exactly `r = 0.5` across each junction. For every IBD quantity
+the package reports, this is equivalent to simulating the chromosomes separately, and it keeps one
+`.trees` file (D15).
 In the tree sequence a shared stretch can continue across a junction, when both genomes carry the
 same parent on both sides of it; the IBD functions cut every segment at the junctions (D18), and
 code that reads tskit's segments directly must do the same, with `chrom_map()`.
@@ -610,40 +538,41 @@ code that reads tskit's segments directly must do the same, with `chrom_map()`.
 ## 7. Genome and genetics
 
 - **PvP01 reference** (Auburn et al. 2016; GCA_900093555), 14 nuclear chromosomes.
-- Implemented as **one concatenated linkage group** with **7.4 × 10⁻⁷ /bp within chromosomes**
-  (13.5 kb/cM, euchromatic core rate, Jiang et al. 2011); the chromosomes assort independently at meiosis
-  (§6.3). Genetically equivalent to explicit multi-chromosome for every IBD quantity the package
-  reports, and keeps a single `.trees` file.
-- `GENOME_MODE` is a pure **coordinate** switch: `"full"` (24.2 Mb, default) or `"core"`
-  (subtelomere-masked, ~21.8 Mb). Both use the same recombination rate.
-- **`initializeMutationRate(0.0)` — the genome carries no mutation at all.** It is a neutral
-  scaffold; all genetics come from the recorded genealogy. At every position each genome descends
-  from exactly one *root genome*, a founder template or an import, and `simulate_genotypes()`
-  paints alleles on the root genomes from a panel's PLAF, so each genome carries its root genome's
-  allele (§14.4). This is a strength for IBD (ground truth, no ascertainment) and a limitation for
-  anything needing sequence divergence or selection. However, future work will extend this model so that mutations can be overlayed (backwards-simulated) using msprime/tskit to generate 'realistic' genome data.
+- Implemented as one linkage group, with a crossover rate of 7.4 × 10⁻⁷ per bp within chromosomes
+  (13.5 kb/cM, the euchromatic core rate of Jiang et al. 2011) and independent assortment between
+  them ([section 6.3]).
+- `GENOME_MODE` changes only the coordinates: `"full"` (24.2 Mb, the default) or `"core"`
+  (subtelomeres masked, about 21.8 Mb). Both use the same recombination rate. Future work will include exact coordinates for the 'core' genome, for now this is simplified as a smaller subset than the full genome.
+- **No mutation.** The genome is a neutral scaffold, and all genetics come from the recorded
+  genealogy. At every position each genome descends from exactly one root genome, a founder template
+  or an import, and `simulate_genotypes()` paints alleles on the root genomes from a panel's
+  population-level allele frequencies (PLAF), so each genome carries its root genome's allele
+  ([section 14.4]). This makes IBD exact, with no ascertainment, but rules out anything that needs
+  sequence divergence or selection. Overlaying mutations with msprime, to generate realistic
+  sequence data, is planned (see the
+  [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
-> **The genealogy is often a forest, not a tree.** Founder lineages have independent roots and ~93% of
-> pairs never coalesce. Consequently **tskit branch-mode divergence is not a relatedness measure
-> here** — use the IBD functions, not `diversity()`/`divergence()` until model updates are released.
+The recorded genealogy is a forest, i.e. each founder lineage and each import is an independent
+root, and about most pairs never coalesce. tskit's branch-mode `diversity()` and `divergence()`
+are therefore not relatedness measures here; use `ibd_pairs()` or `arg_tmrca()`. Future work to integrate `msprime` `sim_mutations()` and `recapitate()`.
 
-**Reading the tree sequence yourself** has two traps: about half of `ts.samples()` are SLiM's
-vacant placeholder nodes and must be filtered out, and tskit's `ibd_segments()` rows are pieces of
-paths through the trees, to be merged by ancestor and cut at the junctions (§6.3). The package's IBD
-and ARG functions do both; the [implementation notes](https://shaziaruybal.github.io/malariafwd/IMPLEMENTATION_NOTES.html) give each trap
-in full.
+If you read the tree sequence with tskit yourself, there are two considerations. Because `tskit` assumes diploid individuals, the tree sequence represents a diploid genome and
+`ts.samples()` are SLiM's vacant placeholder nodes, which must be filtered out.  The rows of
+tskit's `ibd_segments()` are pieces of paths through the trees, which must be merged by ancestor and
+cut at the chromosome junctions ([section 6.3]). The package's IBD and ARG functions do both, and
+`?trees_path` gives the details.
 
 ---
 
 ## 8. Importation
 
-Three mechanisms, additive:
+Imports arrive in three ways, which add together:
 
 | parameter | behaviour | modifiers |
 |---|---|---|
-| `IMPORT_RATE_PER_TICK` | genuine Poisson arrival rate between `IMPORT_START`/`IMPORT_END` — the realistic "leaky border" | the seasonal factor of biting (§9), floored at 0, and `IMPORT_RATE_BOOST` from `RESURGENCE_TRIGGER_TICK` |
-| `N_IMPORTS_PER_TICK` | deterministic floor, between `IMPORT_START`/`IMPORT_END` | none |
-| `IMPORT_TICK` / `N_IMPORTS` | single pulse event | none |
+| `IMPORT_RATE_PER_TICK` | a Poisson rate of arrivals per day, between `IMPORT_START` and `IMPORT_END` | the seasonal factor of biting ([section 4]), floored at 0, and `IMPORT_RATE_BOOST` from `RESURGENCE_TRIGGER_TICK` |
+| `N_IMPORTS_PER_TICK` | a fixed number a day, between `IMPORT_START` and `IMPORT_END` | none |
+| `IMPORT_TICK` / `N_IMPORTS` | a single pulse | none |
 
 The rate follows the season because travel, or transmission where the travellers were infected,
 can follow the same season. Local vector control (`INTERVENTION_*`) does not scale imports, which
@@ -651,101 +580,116 @@ are infections acquired elsewhere; a border measure is `IMPORT_RATE_BOOST` or th
 itself (D37). The fixed count and the pulse are values the user sets directly, so nothing scales
 them.
 
-Imports use the **same bite outcomes** as local transmission (primary and/or batch) and are
-labelled `is_imported`, which is **carried through to relapses** so an imported relapse is a
-distinct truth category. They go to hosts chosen uniformly at random, as bites do, so an import
-can land in a host that already carries a clone (D40). A host already carrying `MAX_MOI`
-blood-stage lineages, patent or subpatent, takes none, as for a local bite (§3), and the refusal is
-logged as `vh_inoculation_import_no_take`. Each host takes at most one import a day, so a day's
-imports beyond `N_HOSTS` are dropped. `vivax_params()` warns when a day's fixed imports inside the
-run exceed `N_HOSTS` (`N_IMPORTS` on `IMPORT_TICK`, `N_IMPORTS_PER_TICK` in the window, or both on
-the same day), and when `IMPORT_RATE_PER_TICK` at its peak over the window, with its seasonal
-and resurgence multipliers and with `N_IMPORTS_PER_TICK`, draws more than `N_HOSTS` imports on a
-day with probability above 0.01. Imports arrive in `early()`, which first runs on
-day 1: a pulse can fall on any day from 1 to `SIM_DAYS`, and a window brings imports on its days
-from `max(1, IMPORT_START)` to `min(IMPORT_END − 1, SIM_DAYS)`; a pulse or window outside the run
-brings nothing. A day-1 pulse lands alongside the founders, with one difference from other days: a founder host
-that carries a copy of another founder's genome is still empty on day 1, so it takes an import
-even at `MAX_MOI = 1` (D40). A naive population
-seeded only by imports is `N_FOUNDER_HOSTS = 0` with an import path on a day of the run.
+Imports have the same outcomes as a bite (a primary, a batch, or both) and are flagged
+`is_imported`. Their relapses inherit the flag, so an imported relapse is its own category. Imports
+go to hosts chosen uniformly at random, so an import can land in a host that already carries a
+clone (D40). A host already carrying `MAX_MOI` blood-stage lineages takes none, which is logged as
+`vh_inoculation_import_no_take`. Each host takes at most one import a day, so a day's imports beyond
+`N_HOSTS` are dropped, and `vivax_params()` warns when the settings make that likely. A pulse or an
+import window set outside the run brings nothing (see `?vivax_params`). A population seeded only by
+imports is `N_FOUNDER_HOSTS = 0` with an import on a day of the run.
 
-**Limitation:** imported genotypes are drawn as unrelated founders — there is no structured source
-population, so imports are maximally distinguishable from local parasites. A structured source pool
-is planned (the [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
+Imported genotypes are unrelated to each other and to local parasites, because there is no
+structured source population. Imports are therefore as easy to tell apart from local parasites as
+they can be, so any result on detecting imports is an upper bound (assumption 9, [section 11]). A
+structured source population is planned, since this too can be genetically explicit (see the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
 ---
 
 ## 9. Interventions and the observation layer
 
-**Interventions** (all off by default):
+These features are included in the current model, but ongiong work will extend them (see the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
-- **Vector control / seasonality** scale biting. Seasonality is
-  `BITING_RATE × (1 + SEASONAL_AMP·cos(2π(t − SEASONAL_PHASE)/365))`, with `SEASONAL_PHASE` the
-  day-of-year of the **peak**.
-- **Case management** has its own window, `TREATMENT_START` / `TREATMENT_END` (default: the whole
-  run). `INTERVENTION_*` is vector control only: it scales biting, not importation (§8, D37), and
-  does not touch treatment (D30). The window gates the **decision**, not delivery: a case detected
-  on the programme's last day still completes its course afterwards.
-- **Case-based blood-stage treatment** (`BLOODCURE_COVERAGE`) is decided where a case arises and
-  applied to the **host** later: each day after the case the course arrives with probability
-  1/`TREATMENT_DELAY`, so the delay is at least one day with mean `TREATMENT_DELAY` (7 by
-  default). It clears **every patent blood-stage clone the patient carries**, not one lineage
-  (D31). One course at a time per host; a treated case stays infectious until the drugs land. A
-  course can never land on the tick the case arises — the minimum, `TREATMENT_DELAY = 1`, means
-  the next day — because a clone that became patent this tick cannot yet have caused symptoms
-  (D32).
-- **Case-based radical cure** is **nested inside** a blood-stage course: `RADCURE_COVERAGE` is
-  P(radical cure | treated), so it is inert unless `BLOODCURE_COVERAGE > 0` — primaquine is never
-  given without a schizonticide (D31). Liver-stage only; it deliberately does not clear the
-  current blood-stage infection. Efficacy is per **person** by default (`RADCURE_MODE = "person"`,
-  one all-or-nothing draw at `P_RAD_SURVIVAL = 0.29`, ~71% cure, near the 70% effectiveness White et
-  al. (2018) assume for a 14-day primaquine course, given poor adherence).
-  `RADCURE_MODE = "hypnozoite"` thins each hypnozoite independently — the only mode that can
-  **partially** clear a reservoir, and so the only one that reshapes post-treatment relapse
-  diversity.
-- **Treatment failure has consequences** (D33). A clone that survives a course either persists at
-  full density (`bloodcure_persist`) or, with probability `P_RECRUD_GIVEN_FAIL`, is suppressed
-  **below patency** (`bloodcure_subpatent`) and later re-expands as a **recrudescence**, unless an
-  MDA round clears it first. See §9a.
-- **No post-treatment prophylaxis** (ongoing work). A course clears what is there and then
-  stops: it leaves behind no period of drug protection, so a treated host can be reinfected, or
-  relapse, the very next day. Real schizonticides protect for weeks — chloroquine for roughly a
-  month — and radical cure additionally blocks new hypnozoite batches for a time. The
-  consequence is that **recurrence is overstated** in any scenario with appreciable treatment
-  coverage, and short recurrence intervals most of all. The design is settled (protection that
-  wanes after each course, with a blocked relapse still consuming its hypnozoites, bites still
-  seeding batches, and imports and recrudescences bypassing protection) and implementation is
-  planned for the next release.
-- **MDA** (`MDA_TICK`) is one round of the case-management course — blood-stage drugs plus radical
-  cure — given through the same `applyTreatment()`, so it honours `RADCURE_MODE` and can suppress
-  clones subpatent. The round reaches each host with probability `MDA_COVERAGE` (D35). The draw is
-  made only for hosts not empty at the round, but does not depend on infection, so the coverage is
-  that of the whole population; `mda_bloodcure_given` and `mda_radcure_given` count the courses to
-  those hosts. Because MDA waits for no symptoms, it reaches two kinds of clone a case course does
-  not: a clone that became patent earlier that day (the day's imports arrive after the round,
-  §2.1), and a **subpatent** clone, which it clears with probability 1 − `P_BLOODCURE_SURVIVAL`,
-  cancelling its recrudescence (`mda_subpatent_clear`); a subpatent clone that survives keeps its
-  schedule (D35). A round comes on day 2 or later when a founder host carries a copy of another
-  founder's genome (D40). Unlike case-based treatment it is **not** gated on `TREATMENT_START` /
-  `TREATMENT_END`.
-- **Resurgence triggers** from `RESURGENCE_TRIGGER_TICK`: multiplicative boosts on biting
-  (`BITING_RATE_BOOST`), activation (`ALPHA_ACTIVATE_BOOST`), batch size
-  (`NU_HYPNOZOITE_BATCH_BOOST`) and imports (`IMPORT_RATE_BOOST`) — so one scenario can run a quiet
-  baseline and then switch on a single mechanism.
+All interventions are off by default.
 
-**Observation layer.** A true episode becomes a *detected* (reported, genotyped) case with
-probability `P_DETECT_PRIMARY` / `P_DETECT_RELAPSE` / `P_DETECT_RECRUD`, drawn **once per bite**
-(for all the genotypes it delivers), **per import, per activation or per recrudescence** — not per
-co-inoculated genotype, so one bite cannot be "detected and treated" for one of its genotypes and
-not the other (D29). Relapses are often sub-patent, so a realistic
-setting is much lower for them (e.g. 0.15); Ross et al. (2025) put recurrence detectability at
-0.13–0.49 of a primary, so `P_DETECT_RECRUD` should usually sit well below `P_DETECT_PRIMARY`.
-Detected cases form the observed line list and can trigger case-based treatment. A bite that seeds
-only hypnozoites (possible when `P_PRIMARY < 1`) makes no blood stage, so it is no case and gets no
-course (D29), as for an import.
+### Vector control and seasonality
 
-> **Known gap:** detection is not origin-dependent beyond the primary/relapse split, so
-> *active vs passive* surveillance modes cannot be distinguished.
+Seasonality and vector control scale the biting rate. Seasonality is described in [section 4].
+Vector control (`INTERVENTION_*`) scales biting only, not imports ([section 8], D37), and does not
+affect treatment (D30).
+
+### Case management
+
+Case management has its own window, `TREATMENT_START` to `TREATMENT_END`, by default the whole run.
+The window gates the decision to treat, not the delivery, so a case detected on the programme's
+last day still gets its course.
+
+Blood-stage treatment (`BLOODCURE_COVERAGE`) is decided when a case arises and given to the host
+later. Each day after the case, the course arrives with probability 1/`TREATMENT_DELAY`, so the
+delay is at least one day, with a mean of `TREATMENT_DELAY` (7 by default; D32). A course clears
+every patent blood-stage clone the host carries, not only the clone that caused the case (D31). A
+host has one course at a time, and a treated case stays infectious until the course arrives.
+
+### Radical cure
+
+Radical cure is given only with a blood-stage course. `RADCURE_COVERAGE` is the probability of
+radical cure given treatment, so it has no effect unless `BLOODCURE_COVERAGE > 0`, because
+primaquine is never given without a schizonticide (D31). It acts on the liver stage only and does
+not clear the current blood-stage infection. By default it succeeds or fails for the whole person
+(`RADCURE_MODE = "person"`): with `P_RAD_SURVIVAL = 0.29` it cures about 71% of people, close to the
+70% effectiveness that White et al. (2018) assume for a 14-day primaquine course with poor
+adherence. `RADCURE_MODE = "hypnozoite"` gives each hypnozoite its own draw. It is the only mode
+that can clear part of a reservoir, and so the only one that changes the diversity of the relapses
+after treatment.
+
+### Treatment failure
+
+A clone that survives a course either persists at full density (`bloodcure_persist`) or, with
+probability `P_RECRUD_GIVEN_FAIL`, is suppressed below patency (`bloodcure_subpatent`). A suppressed
+clone re-expands later as a recrudescence, unless an MDA round clears it first ([section 9a], D33).
+
+### No post-treatment prophylaxis
+
+A course clears what is there and then stops. It leaves no period of drug protection, so a treated
+host can be reinfected, or relapse, the next day. Real schizonticides protect for weeks
+(chloroquine for about a month), and radical cure also blocks new hypnozoite batches for a time.
+Recurrence is therefore overstated wherever treatment coverage is appreciable, and short recurrence
+intervals most of all (assumption 18, [section 11]). Post-treatment prophylaxis is planned (see the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
+
+### Mass drug administration (MDA)
+
+On day `MDA_TICK`, each host is covered with probability `MDA_COVERAGE` (D35), whether or not they are
+infected, so the coverage is that of the whole population. The course is the case-management
+course, blood-stage drugs and radical cure, so `RADCURE_MODE` applies and a clone can be suppressed
+below patency. The courses given to hosts that carry parasites or hypnozoites are logged as
+`mda_bloodcure_given` and `mda_radcure_given`.
+
+MDA does not wait for symptoms, so it also reaches a clone that became patent earlier that day (the
+day's imports arrive after the round, [section 2.1]) and subpatent clones. It clears a subpatent
+clone with probability 1 − `P_BLOODCURE_SURVIVAL`, which cancels its recrudescence
+(`mda_subpatent_clear`); a subpatent clone that survives keeps its schedule. Unlike case
+management, MDA ignores the treatment window. When a founder host carries a copy of another
+founder's genome, the round must be on day 2 or later (D40).
+
+### Resurgence boosts
+
+From `RESURGENCE_TRIGGER_TICK`, the boosts multiply biting (`BITING_RATE_BOOST`), activation
+(`ALPHA_ACTIVATE_BOOST`), batch size (`NU_HYPNOZOITE_BATCH_BOOST`) and imports
+(`IMPORT_RATE_BOOST`), so one scenario can run a quiet baseline and then switch on a single
+mechanism. Each multiplier is 1 by default and holds from the trigger day to the end of the run, so
+a boost is a step change and not a pulse. The two that act on the reservoir reach it differently.
+The activation boost reaches every dormant hypnozoite, those left before the trigger included, and
+is capped at 1 − `MU_HYPNOZOITE` a day so that the competing-risk draws stay valid ([section 5.1]).
+The batch-size boost applies only to the batches that later bites leave, so a reservoir built before
+the trigger keeps the sizes it was given.
+
+### Observation layer
+
+A true case becomes a detected case, reported and genotyped, with probability `P_DETECT_PRIMARY`,
+`P_DETECT_RELAPSE` or `P_DETECT_RECRUD`. The draw is made once per bite, for all the genotypes it
+delivers, and once per import, activation or recrudescence, so one bite cannot be detected and
+treated for one of its genotypes but not another (D29). Relapses are often subpatent, so a
+realistic setting is much lower for them, such as 0.15. Ross et al. (2025) put the detectability of
+a recurrence at 0.13 to 0.49 of that of a primary infection, so `P_DETECT_RECRUD` should usually be
+well below `P_DETECT_PRIMARY`. Detected cases form the observed line list and can trigger
+case-based treatment. A bite that leaves only hypnozoites (possible when `P_PRIMARY < 1`) has no
+blood stage, so it is not a case and gets no course (D29), as for an import.
+
+Detection depends on a case's origin only through these three probabilities, so active and passive
+surveillance cannot be told apart (assumption 10, [section 11]).
 
 ---
 
@@ -755,10 +699,10 @@ A recurrence in *P. vivax* has several possible causes, and the model represents
 
 | state | mechanism | genome |
 |---|---|---|
-| **reinfection** | a new mosquito bite, or an importation | a new genome, unrelated or related only through the local population |
-| **relapse** | a hypnozoite activates from the liver | a **new** genome, clonal to the inoculation that seeded the batch |
-| **recrudescence** | a clone that survived a treatment course re-expands to patency | a **new** genome, clonal to the holder it came from |
-| **persistence** | a clone that was never cleared: a patent clone clears only by its daily draw (§3), and a subpatent one makes no draw at all | no new genome — the clone already in the host |
+| reinfection | a new mosquito bite, or an import | a new genome, unrelated or related only through the local population |
+| relapse | a hypnozoite reactivates in the liver | a new genome, clonal to the inoculation that left the batch |
+| recrudescence | a clone that survived a treatment course re-expands to patency | a new genome, clonal to the suppressed clone it came from |
+| persistence | a clone that was never cleared: a patent clone clears only by its daily draw ([section 3]), and a subpatent one makes no draw at all | no new genome: the clone already in the host |
 
 Only the first three are recurrences, and only they begin a clone, so `classify_cases()` labels
 those three and imports; persistence has no `origin` of its own, because nothing is acquired. It is
@@ -766,101 +710,81 @@ in the table because a later blood sample cannot tell it from a recurrence.
 
 A relapse that starts while a patent clone of its own lineage is still in the host is a relapse
 too, and the observation layer can report it, but a real observer could not see it as a recurrence
-(§5).
+([section 5]).
 
-**The mechanism.** When a blood-stage course fails on a clone (w.p. `P_BLOODCURE_SURVIVAL`), that
-clone either carries on at full density, or — w.p. `P_RECRUD_GIVEN_FAIL` — is **suppressed below
-patency**. A suppressed clone is still present but is not an episode: it does not count toward
-`moi_active`, it cannot be detected, and a later case course does not reach it; an MDA round does
-(§9). After a delay it re-expands, logged as `recrudescence`.
+**How a recrudescence happens.** A blood-stage course fails on a clone with probability
+`P_BLOODCURE_SURVIVAL`. That clone then either carries on at full density or, with probability
+`P_RECRUD_GIVEN_FAIL`, is suppressed below patency. A suppressed clone is still present but is not
+part of an episode: it does not count toward `moi_active`, it cannot be detected, and a later case
+course does not reach it, though an MDA round does ([section 9]). After a delay it re-expands, logged
+as `recrudescence`.
 
-Natural clearance while subpatent is **off** by design, so every suppressed clone eventually
-recrudesces unless an MDA round clears it first. `P_RECRUD_GIVEN_FAIL` is P(suppressed | the course
-failed), and without MDA it is exactly P(recrudescence | the course failed) — which maps directly
-onto a WHO therapeutic-efficacy failure rate.
+A suppressed clone does not clear naturally, so every suppressed clone recrudesces unless an MDA
+round clears it first. `P_RECRUD_GIVEN_FAIL` is P(suppressed | the course failed), and without MDA
+it is exactly P(recrudescence | the course failed), which corresponds to the failure rate of a WHO
+therapeutic efficacy study.
 
-**The delay** is geometric with mean `MEAN_RECRUD_DELAY` = 10.5 d and at least one day (each day
-after the suppression the clone re-expands with probability 1/10.5), selectable via
-`RECRUD_DELAY_DIST` (`"geometric"`, `"poisson"`, `"fixed"`). Geometric is the discrete analogue of
-the Exponential that Taylor et al. (2019) fit — their own simulator draws `round(rexp(1, 1/10))`.
-The mean of 10.5 d is a **literature assumption, pending parameterisation**: it is the reciprocal of
-Taylor et al.'s posterior median (0.095 a day), but they fix the rate with a strongly informative
-Gamma(100, 1000) prior (mean 0.1 a day) for identifiability, and the posterior barely moves from it,
-so it is not an estimate from data. This will be varied in sensitivity analyses (the
-[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)). At 10.5 d the median gap is 7 d,
-and ~94% fall within day 28. See D32 and D34.
+**The delay** is geometric with mean `MEAN_RECRUD_DELAY` = 10.5 days and at least one day: each day
+after the suppression the clone re-expands with probability 1/10.5. `RECRUD_DELAY_DIST` can also be
+`"poisson"` or `"fixed"`. The geometric delay is the discrete form of the exponential delay that
+Taylor et al. (2019) fit. The mean of 10.5 days is an assumption from the literature, not an
+estimate from data: it is the reciprocal of Taylor et al.'s posterior median (0.095 a day), but they
+fix the rate with a strongly informative Gamma(100, 1000) prior (mean 0.1 a day) for
+identifiability, and the posterior barely moves from it. Test it with a sweep
+(S10, [sensitivity analysis considerations]). At
+10.5 days the median gap is 7 days, and about 94% of recrudescences come within 28 days. See D32 and
+D34.
 
-**A recrudescence mints a new genome** (`addCloned` from the holder, which is then retired), as a
-relapse does. That keeps one episode to one `pedigree_id`, gives the recurrence its own ARG node
-dated at the recurrence rather than at the original inoculation, and makes "IBD = 1 to the prior
-episode" a real measurement rather than a self-pair. Because the mint inherits `lineage_id`,
-retire-plus-mint is exactly MOI-neutral. See D33.
+**A recrudescence creates a new genome**, a clone of the suppressed one, which is then retired, as a
+relapse does. So each episode has one `pedigree_id`, the recurrence has its own node in the ARG,
+dated at the recurrence rather than at the original inoculation, and its IBD of 1 to the earlier
+episode is measured between two genomes. The new genome keeps the `lineage_id`, so the replacement
+leaves the host's COI unchanged. See D33.
 
-**A case, but not an acquisition.** This distinction propagates through the metrics, and it is the
-easiest thing to get wrong:
+**A case, but not an acquisition.** A recrudescence is a new case but not a new acquisition, because
+the genotype was already in the host. So:
 
-- It **is** a new clinical episode, so `classify_cases()` gives it a fourth `origin` and it appears
-  in case counts, incidence and host timelines.
-- It is **not** a newly acquired parasite — the genotype was already in the host — so it is
-  excluded from the force-of-infection rates. `force_of_infection()` returns it as its own row
+- `classify_cases()` gives it its own `origin`, and it appears in case counts, incidence and host
+  timelines.
+- It is left out of the force-of-infection rates. `force_of_infection()` returns it as its own row
   with `is_acquisition = FALSE`; sum only the acquisition rows for FOI or molFOB.
-- `relapse_fraction()` therefore reports **two** readings, both counted per clone onset:
+- `relapse_fraction()` reports two readings, both counted per clone onset:
   `relapse_frac_acquisitions`, relapses over acquisitions (the unit of the relapse-fraction
-  calibration target, §13), and `relapse_frac_episodes`, relapses over every case, recrudescence included.
-- `rc_by_origin(unit =)` likewise: `"episode"` credits onward transmission to the recurrence,
-  `"acquisition"` walks it back to the infection that brought the clone in. Onward transmission
-  includes the relapses an infector's bites cause in other hosts (`transmission_links()`).
+  calibration target, [section 13]), and `relapse_frac_episodes`, relapses over every case,
+  recrudescences included.
+- `rc_by_origin(unit =)` can credit onward transmission to the recurrence (`"episode"`) or to the
+  infection that brought the clone in (`"acquisition"`). Onward transmission includes the relapses
+  that an infector's bites cause in other hosts (`transmission_links()`).
 
-Worth noting that a *real* molFOB, measured by comparing genotypes between study visits, would
-often count a recrudescence or persistence as a new clone — the clone was undetectable at the previous visit. The
-gap between the two sums estimates that bias.
+A molFOB measured by comparing genotypes between study visits would often count a recrudescence, or
+a persisting clone, as a new clone, because the clone was undetectable at the previous visit. The
+difference between the two molFOB readings estimates that bias.
 
 **Subpatent clones and transmission.** Patency and infectiousness are separate properties. A
 suppressed clone is undetectable but still transmissible at `SUBPATENT_INFECTIVITY` (0.15 by
 default; 0.035–0.10 in the individual-based model of White et al. 2018; 0.10–0.20 from the
 mosquito-feeding studies compiled by Koepfli et al. 2021, their Fig 5, in which microscopy-positive
 carriers are 5–10× more infective than submicroscopic ones, a *P. vivax* study in Brazil the
-exception). The model
-therefore keeps three lineage counts: patent (`moi_active`, episodes), transmissible (the host's
-infectious state and the bite loop) and present at all (the `MAX_MOI` capacity check); see D11.
+exception). The model therefore keeps three lineage counts: patent (`moi_active`, episodes),
+transmissible (the host's infectious state and the bite loop) and present at all (the `MAX_MOI`
+capacity check); see D11.
 
-**Inert at the shipped default.** `P_RECRUD_GIVEN_FAIL = 0`, and `BLOODCURE_COVERAGE = 0` besides,
-so a default run has no treatment and therefore no recrudescence. That matches the evidence:
-Taylor et al. (2019, n = 1441 recurrences) put recrudescence at 0.2–0.3% of recurrences after
-chloroquine or artesunate. The state is only material in a chloroquine-resistant setting.
+**Off by default.** `P_RECRUD_GIVEN_FAIL = 0`, and there is no treatment (`BLOODCURE_COVERAGE = 0`),
+so a default run has no recrudescence. This matches the evidence: Taylor et al. (2019, 1,441
+recurrences) put recrudescence at 0.2–0.3% of recurrences after chloroquine or artesunate.
+Recrudescence matters mainly in a chloroquine-resistant setting.
 
 ---
 
 ## 10. Parameters
 
-Every parameter, by group, with its default, unit, the values it may take and what it means,
-generated from the package's parameter dictionary; in R, `param_info()` gives the same as a table,
-and `?vivax_params` lists them too. The conventions behind the columns:
-
-| convention | what it means |
-|---|---|
-| **time** | days throughout; one tick is one day |
-| **a duration** | the mean of a geometric duration: the event happens each day with probability 1/D. `TREATMENT_DELAY` and, under the default `RECRUD_DELAY_DIST = "geometric"`, `MEAN_RECRUD_DELAY` run from the day after the case or the suppression, so each is at least a day |
-| **a fixed delay** | `EIP_DAYS` and `GAMETOCYTE_DELAY` are exact, neither distributed nor temperature-dependent |
-| **a rate** | `BITING_RATE`, `ALPHA_ACTIVATE`, `MU_HYPNOZOITE` and `DELTA_LATENCY` are daily probabilities |
-| **λ values** | pre-truncation rates, not the mean counts a feeding study reports (§6.1) |
-| **a value's type** | a number, `T`/`F` or a string, as its default is; numbers are finite, and strings are UTF-8 text without control characters |
-| **the `allowed` column** | what `vivax_params()` accepts, which is everything the model can run (D42); a run started directly with `slim -d` makes the same checks, apart from a few that D43 lists |
-| **the caps** | several sizes are capped far above anything realistic, so a cap binds only on an absurd value |
-| **derived** | `GENOME_LENGTH`, `N_CHROMOSOMES` and `RECOMB_WITHIN` are computed rather than set, and written to `params.tsv` for provenance |
-
-Two rules span parameters rather than sit in one row:
-
-- **Day 99999** is what the defaults use for "never". A run that reaches it has to move those days
-  past its end, and nothing can be scheduled on day 99999 itself.
-- **A founder-free run** whose imports never establish a parasite, by chance or because its
-  settings let none take, is not refused; it ends as never started (§2).
-
-Vector control scales biting only (D37) and does not gate treatment, which has its own window
-(D30); treatment is decided where a case arises and applied to the host, and radical-cure failure
-is per person (D31); a course lands at least a day after its case (D32); an MDA round is drawn per
-host and reaches subpatent clones (D35); and the recrudescence delay is a literature assumption
-(D32, D34).
+Every parameter, by group, with its default, unit, the values it may take and what it means. The
+tables are generated from the package's parameter dictionary. In R, `param_info()` gives the same
+table, and `?vivax_params` explains the conventions: time is in days, a duration is the mean of a
+geometric duration, the λ values are rates before zero-truncation ([section 6.1]), and the `allowed`
+column is what `vivax_params()` accepts (D42; D43 for runs started with `slim -d`). Day 99999 is
+what the defaults use for "never". `GENOME_LENGTH`, `N_CHROMOSOMES` and `RECOMB_WITHIN` are
+computed rather than set, and written to `params.tsv`.
 
 <!-- BEGIN parameter tables: generated from R/param-dictionary.R by dev/update-doc-tables.R; edit the dictionary, not this block -->
 
@@ -927,7 +851,7 @@ The liver-stage batches a bite seeds, and their activation and death.
 
 | parameter | default | unit | allowed | meaning |
 |---|---|---|---|---|
-| `NU_HYPNOZOITE_BATCH` | 3 | hypnozoites per bite | number in [0, 1e6]; times its boost, at most 1e6 once the trigger falls inside the run | Mean of the geometric hypnozoite batch an infectious bite seeds, split over the genotypes it delivers. Fitted to four calibration targets at moderate transmission (section 13 of the model description); re-fit it per setting. Source: White et al. (2014), section 2. |
+| `NU_HYPNOZOITE_BATCH` | 3 | hypnozoites per bite | number in [0, 1e6]; times its boost, at most 1e6 once the trigger falls inside the run | Mean of the geometric hypnozoite batch an infectious bite seeds, split over the genotypes it delivers. Inside all four calibration targets at moderate transmission when every relapse is counted (section 13 of the model description); re-fit it per setting. Source: White et al. (2014), section 2. |
 | `ALPHA_ACTIVATE` | 1/170 | per hypnozoite per day | number in [0, 1] | Daily probability that a hypnozoite activates: a relapse. Source: an average carriage of about 170 days (Mehra et al. 2024b); White et al. (2014) estimate 1/332. |
 | `MU_HYPNOZOITE` | 1/442 | per hypnozoite per day | number in (0, 1] | Daily probability that a hypnozoite dies, also while latent. Source: as in Mehra et al. (2024a), who credit White et al. (2014), whose table gives 1/425. |
 | `K_LATENCY` | 0 | stages | whole number >= 0 | Latency stages a batch passes before it can activate: 0 is tropical, 2 temperate. Source: White et al. (2014). |
@@ -1024,12 +948,14 @@ Three routes, which add up: a pulse, and a fixed daily count and a Poisson rate 
 
 ## 11. Assumptions and simplifications
 
-Stated plainly, because several matter for interpretation.
+Each assumption, and what it means for your results. The
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html) says which of them are planned to
+change.
 
 | # | assumption | consequence |
 |---|---|---|
-| 1 | **No immunity of any kind** | no age-prevalence gradient, no density/detectability decline with exposure, no transmission-blocking immunity. Deliberate — immunity would confound the genetic signal. **Largest simplification in the model.** |
-| 2 | **No liver-stage delay** | blood stage starts at inoculation; recurrence-interval distributions are shifted ~9 d early |
+| 1 | **No immunity of any kind** | no age-prevalence gradient, no decline in density or detectability with exposure, no transmission-blocking immunity. Immunity would confound the genetic signal. |
+| 2 | **No liver-stage delay** | the blood stage starts at inoculation, so the intervals between recurrences are about 9 days too short |
 | 3 | **Neutral genome, zero mutation** | no selection, no drug resistance, no sequence divergence; IBD is exact |
 | 4 | **Fixed vector population, fixed EIP** | no larval ecology, no temperature dependence, no vector fitness cost of burden |
 | 5 | **A bite's hypnozoites are clones of the genotypes it brings to the blood** | reservoir ⊆ blood-stage genotypes, so no relapse raises a genotype the host's blood never carried; with co-transmission one bite can still seed several of them |
@@ -1039,22 +965,20 @@ Stated plainly, because several matter for interpretation.
 | 9 | **Imports unrelated to local parasites** | imports maximally distinguishable; an upper bound on import-detection performance |
 | 10 | **Detection not origin-dependent** | active vs passive surveillance indistinguishable |
 | 11 | **Homogeneous mixing** | no spatial structure, no household clustering, no heterogeneous biting |
-| 12 | **`NU_HYPNOZOITE_BATCH` is fitted to one setting** | shipped at 3, the only value tried inside all four calibration targets at moderate transmission (§13); re-fit it per setting against relapse rate / fraction |
-| 13 | **The third recurrence state is inert at the shipped default** | `P_RECRUD_GIVEN_FAIL = 0` and `BLOODCURE_COVERAGE = 0`, so a default run has no recrudescence. That matches the evidence (0.2–0.3% of recurrences after chloroquine or artesunate, Taylor et al. 2019), but it means the state is only material in a chloroquine-resistant arm, which is not calibrated |
+| 12 | **`NU_HYPNOZOITE_BATCH` is fitted to one setting** | shipped at 3, the middle of ν = 2.5 to 3.5, the values inside all four calibration targets on every seed at moderate transmission ([section 13]); re-fit it per setting against relapse rate / fraction |
+| 13 | **Recrudescence is off by default** | `P_RECRUD_GIVEN_FAIL = 0` and `BLOODCURE_COVERAGE = 0`, so a default run has no recrudescence. That matches the evidence (0.2–0.3% of recurrences after chloroquine or artesunate, Taylor et al. 2019), but it means recrudescence matters only in a chloroquine-resistant setting, which is not calibrated |
 | 14 | **No natural clearance while subpatent** | every suppressed clone eventually recrudesces unless an MDA round clears it, which is what makes `P_RECRUD_GIVEN_FAIL`, without MDA, exactly P(recrudescence \| failure) and comparable to the failure rate of a WHO therapeutic efficacy study. Immune clearance of a suppressed infection is not represented |
 | 15 | **Clearance does not depend on how long a clone has been in the blood** | every patent clone clears with the same daily probability, 1/`MEAN_BLOOD_STAGE_DURATION`, so a recrudescent episode is as likely to clear as a new infection, and a clone cycling through repeated suppression has no ceiling on its total persistence |
 | 16 | **Subpatent infectivity is a single constant** | `SUBPATENT_INFECTIVITY` applies one relative weight to every suppressed clone; real infectivity is a continuous function of gametocyte density |
 | 17 | **One course at a time per host** | a second case arising while a course is pending does not schedule another; `tx_pending` gates it |
-| 18 | **No post-treatment prophylaxis** (ongoing work) | a course leaves no period of drug protection, so a treated host can be reinfected or relapse the next day. Recurrence is therefore **overstated** wherever treatment coverage is appreciable, and short intervals most of all — which also means the recrudescence delay distribution should be calibrated *after* prophylaxis lands, not before. Design settled: protection that wanes after each course |
-| 19 | **Canonical meiosis at fixed centromeres, without interference** | meiosis I pairs the products at the annotated PvP01 centromeres, the pairing a sequenced P. falciparum tetrad shows (Nkhoma et al. 2020; section 6.2); crossovers fall as a Poisson process (no crossover or chromatid interference) and there is no gene conversion, so every locus segregates 2:2, though the sequenced tetrad shows two conversion tracts (section 6.2). With no obligate chiasma, about a quarter of the bivalents of the shortest chromosomes have none; an obligate chiasma would move meiosis II sisters from about 0.60 to 0.58 and the other pairs from 0.20 to 0.21 |
+| 18 | **No post-treatment prophylaxis** | a course leaves no period of drug protection, so a treated host can be reinfected or relapse the next day. Recurrence is therefore overstated wherever treatment coverage is appreciable, short intervals most of all. For the same reason, the recrudescence delay should be calibrated only once prophylaxis is in the model. Planned: protection that wanes after each course |
 
 ---
 
 ## 12. Relationship to existing models
 
-Two literatures, which this model sits between.
-
-### Vivax hypnozoite models — rich reservoir mathematics, no genotypes
+Below we describe existing *P. vivax* epidemiological/transmission models and *Plasmodium* genetic/recombination models. 
+### Vivax models with hypnozoites, without genotypes
 
 | model | inoculation step | genotypes |
 |---|---|---|
@@ -1064,17 +988,17 @@ Two literatures, which this model sits between.
 | Anwar et al. 2022 (multiscale) | White-derived | no |
 | Champagne et al. 2022 (Swiss TPH, `VivaxModelR`) | extends White et al. 2016; case management + importation; **inverts an endemic steady state** to get λ and Rc from routine incidence | no |
 
-The scoping review of Anwar et al. (2024) covers **48** vivax transmission models (38
-compartmental, 9 agent-based): **none represent genotypes**, and White et al. (2018) and the models
+The scoping review of Anwar et al. (2024) covers 48 vivax transmission models (38
+compartmental, 9 agent-based): none represent genotypes, and White et al. (2018) and the models
 derived from it "do not account for the variability in hypnozoites across mosquito bites" — which
 our per-bite geometric draw does.
 
-Notably, Mehra et al. (2024c) **state** the biology we do not model — "a *P. vivax* parasite (sporozoite)
+Notably, Mehra et al. (2024c) state the biology we do not model — "a *P. vivax* parasite (sporozoite)
 injected into a human host has two possible fates: it either gives rise to a primary (blood-stage)
-infection … or develops into a hypnozoite" — but implements primary **and** batch in parallel, as
+infection … or develops into a hypnozoite" — but implements primary and batch in parallel, as
 we do. Without genotypes the two are observationally identical, so there was nothing to gain.
 
-### Genotype-resolved vector genetics — no hypnozoites
+### Genotype-resolved models, without hypnozoites
 
 | model | inoculation step | hypnozoites |
 |---|---|---|
@@ -1082,11 +1006,11 @@ we do. Without genotypes the two are observationally identical, so there was not
 | Childs & Prosper 2017 (within-vector) | ~3,000 spz/oocyst (Poisson), 20% reach glands, **10 sporozoites per bite drawn from the pool, duplicates retained** | no (Pf) |
 | EMOD genetics module | genotype-resolved Pf: chromosome structure, 25 loci, trackable recombination | vivax module unverified |
 | `magenta` (Watson et al. 2021) | genotype-resolved Pf, a 24-SNP barcode: oocysts explicit (zero-truncated negative binomial, mean 2.5), each holding a parental barcode pair and four sporozoite slots; **sporozoites per bite zero-truncated geometric (mean 10), of which a fitted 20% found a blood-stage strain, duplicates retained**; recombinants made as sporozoites are drawn, two per oocyst from independent per-locus masks, so not a tetrad | no (Pf) |
-| forward-dream (Hendry et al. 2021) | genotype-resolved Pf, an 8,000-SNP binary genome: no oocyst or sporozoite count at the human step. A vector holds n_v genome slots; a bite transmits max(1, Bin(n_v, p_v)) of them without replacement, and the host's n_h slots are refilled from those **with replacement, duplicates kept**, so the genotypes a bite delivers are whatever the drawn slots hold. Meiosis sits on the human → vector side, all four products of each oocyst kept † | no (Pf) |
-| PlasmoEpiGen (Suarez-Salazar et al. 2026, preprint) | genotype-resolved Pf, a 75-position haplotype: per bite k ~ Uniform{1..n} draws with replacement, abundance-weighted, n being the donor mosquito's distinct mature haplotypes, **then duplicates collapsed**, so each distinct haplotype arrives once and matures after 11 d. Poisson(2) oocysts on the human → vector side, one child per heterologous pair rather than a tetrad † | no (Pf) |
-| SIMPLEGEN / PlasmoSim | genetic-model, in development | no |
-| krsim | in development | no |
-| recombuddy | no mosquito stage; block-mosaic painting of genotypes, which `simulate_genotypes()` does on the recorded genealogy instead (its PLAF is the REF frequency: pass `1 - PLAF`) | — |
+| `forward-dream` (Hendry et al. 2021) | genotype-resolved Pf, an 8,000-SNP binary genome: no oocyst or sporozoite count at the human step. A vector holds n_v genome slots; a bite transmits max(1, Bin(n_v, p_v)) of them without replacement, and the host's n_h slots are refilled from those **with replacement, duplicates kept**, so the genotypes a bite delivers are whatever the drawn slots hold. Meiosis sits on the human → vector side, all four products of each oocyst kept † | no (Pf) |
+| PlasmoEpiGen (Suarez-Salazar et al. 2026) | genotype-resolved Pf, a 75-position haplotype: per bite k ~ Uniform{1..n} draws with replacement, abundance-weighted, n being the donor mosquito's distinct mature haplotypes, **then duplicates collapsed**, so each distinct haplotype arrives once and matures after 11 d. Poisson(2) oocysts on the human → vector side, one child per heterologous pair rather than a tetrad † | no (Pf) |
+| `SIMPLEGEN` / PlasmoSim | genetic-epidemiological forward simulator, in development | no |
+| `krsim` | whole genome simulation in *P. falciparum*, in development | no |
+| `recombuddy` | no mosquito stage; block-mosaic painting of genotypes, which `simulate_genotypes()` does on the recorded genealogy instead (its PLAF is the REF frequency: pass `1 - PLAF`) | — |
 
 † the inoculation step is read from the released code, which neither paper states.
 
@@ -1104,16 +1028,15 @@ al. 2022 (i.i.d. batches across bites). Independent, uniform gamete draws giving
 
 ## 13. Calibration status
 
-Which parameters are calibrated to data and which are not. The checks themselves — the validation
-scripts, what each found, and the audit of the recombination machinery — are in
-[validation](https://shaziaruybal.github.io/malariafwd/VALIDATION.html).
+Which parameters are calibrated to data and which are not. The checks of the model, with what each
+found, are in [validation](https://shaziaruybal.github.io/malariafwd/VALIDATION.html).
 
 ### What is calibrated and what is not
 
 | quantity | status |
 |---|---|
-| `NU_HYPNOZOITE_BATCH` | fitted against four calibration targets at moderate transmission, and shipped at 3 (below) |
-| `BITING_RATE` | **not** calibrated at shipped defaults. Transmission targets are scale-dependent (prevalence and COI move with `N_MOSQ / N_HOSTS`, and with the founder and import counts and chance fade-out at small scale), so calibrate at the scale you will publish |
+| `NU_HYPNOZOITE_BATCH` | shipped at 3, inside all four calibration targets at moderate transmission when every relapse is counted, and outside the relapse-fraction target with masked relapses left out (below) |
+| `BITING_RATE` | not calibrated. Transmission targets are scale-dependent (prevalence and COI move with `N_MOSQ / N_HOSTS`, and with the founder and import counts and chance fade-out at small scale), so calibrate at the scale you will publish |
 | hypnozoite rates | literature values (White et al. 2014; Mehra et al. 2024a, b), not fitted |
 | genome, recombination | reference values, not fitted |
 
@@ -1137,71 +1060,104 @@ microsatellites give lower values than amplicon sequencing, while the model coun
 lineage. The relapse fraction's upper sources are shares of recurrences after treatment, which sit
 above a population-wide share, and its lower one rests on a time rule.
 
-**ν against the calibration targets**, as `inst/validation/calibrate_nu.R` measures it at this
-version and `dev/calibration-table.R` generates the table below from: 400 hosts, 800 mosquitoes, 5 years, `BITING_RATE` 0.08, 20 founder hosts carrying 10
-lineages, the first 2 years as burn-in, means over seeds 1 to 3. Relapses are per person-year at
-risk (each host from the day after its first infection,
-[derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html)); molFOB is the new
-blood-stage clones, relapses included, per person-year of all hosts; the median MOI is over infected
-host-days; the EIR is over the 3 years after burn-in. A *masked* relapse is one into a patent clone
-of its own lineage (`into_patent_lineage = 1`, §5), which an observer could not see as a recurrence.
+**ν against the calibration targets.** `inst/validation/calibrate_nu.R` measures these, and
+`dev/calibration-table.R` writes the table below from its results. The setting is 400 hosts, 800
+mosquitoes, 5 years, `BITING_RATE` 0.08 and 20 founder hosts carrying 10 lineages, with the first 2
+years as burn-in, as means over seeds 1 to 3. Relapses are per person-year at risk (each host from
+the day after its first infection, [derived
+metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html)); molFOB is the new blood-stage
+clones, relapses included, per person-year of all hosts; the median MOI is over infected host-days;
+the EIR is over the 3 years after burn-in. A *masked* relapse is one into a patent clone of its own
+lineage (`into_patent_lineage = 1`, [section 5]), which an observer could not see as a recurrence.
 
 <!-- BEGIN calibration table: generated from inst/validation/calibrate_nu.R by dev/calibration-table.R; run that, do not edit this block -->
 
 | ν | prevalence | relapses per person-year (0.4-4.5): all / masked left out | molFOB (1-15): all / masked left out | median MOI (1-2) | relapse fraction (0.45-0.9): all / masked left out | EIR | bites with more than one genotype |
 |---|---|---|---|---|---|---|---|
 | 2 | 0.05 | 0.44 / 0.17 | 0.35 / 0.24 | 1.00 | 0.57 / 0.34 | 0.31 | 0.001 |
+| 2.5 | 0.23 | 1.82 / 0.58 | 2.14 / 1.27 | 1.00 | 0.60 / 0.32 | 1.63 | 0.041 |
 | **3** | 0.24 | 2.41 / 0.82 | 2.57 / 1.50 | 1.00 | 0.63 / 0.37 | 1.73 | 0.079 |
+| 3.5 | 0.29 | 3.17 / 0.87 | 3.41 / 1.79 | 1.00 | 0.66 / 0.34 | 2.06 | 0.091 |
+| 4 | 0.41 | 4.40 / 1.22 | 5.30 / 2.69 | 1.00 | 0.69 / 0.37 | 2.81 | 0.142 |
+| 4.5 | 0.44 | 5.34 / 1.11 | 6.03 / 2.60 | 1.00 | 0.72 / 0.34 | 2.98 | 0.104 |
 | 5 | 0.37 | 5.57 / 1.27 | 5.42 / 2.45 | 1.00 | 0.72 / 0.36 | 2.56 | 0.132 |
+| 6 | 0.57 | 8.28 / 1.79 | 9.59 / 3.92 | 1.00 | 0.76 / 0.39 | 3.66 | 0.192 |
 | 8 | 0.61 | 11.85 / 2.17 | 12.96 / 4.63 | 1.33 | 0.79 / 0.40 | 3.98 | 0.242 |
 | 12 | 0.76 | 20.37 / 2.52 | 22.52 / 5.76 | 1.67 | 0.85 / 0.40 | 4.81 | 0.264 |
 
-Inside all four targets, counting every relapse: ν = 3. With the masked relapses left out of both readings: none of the values tried.
+Inside all four targets, counting every relapse: ν = 2.5, 3, 3.5, 4. With the masked relapses left out of both readings: none of the values tried.
 
 <!-- END calibration table -->
 
-At ν = 2 molFOB falls below its target (0.35), and from ν = 5 relapses per person-year are above
-theirs, as molFOB is at ν = 12. Two-thirds of the relapses at ν = 3 are masked. With the masked
-relapses left out of both, relapses per person-year are inside their target from ν = 3 to ν = 12,
-but the relapse fraction stays under its floor of 0.45 at every ν tried, peaking at 0.40 (0.37 at
-ν = 3). Read that way, as a genotyping study sees relapses, the model's relapse fraction sits at or below the lowest population estimate found (40%
-in the main season in Ethiopia, Golassa & White 2017), and below the 77–80% of Papua New Guinean
-children (Robinson et al. 2015; Ross et al. 2016). That is a property of the model at this
-setting, not of ν.
+At ν = 2 molFOB falls below its target (0.35), and from ν = 4.5 relapses per person-year are above
+theirs, as molFOB is at ν = 12. Counting every relapse, ν = 2.5 to 4 sits inside all four targets.
+Of those, 2.5, 3 and 3.5 are inside on each of the three seeds, while ν = 4 is inside on their mean
+(4.40 relapses per person-year against a ceiling of 4.5) but on two seeds of the three. The shipped
+ν = 3 is the middle of the three that hold on every seed.
 
-> **Identification warning.** COI is jointly determined by biting rate *and* the uptake/inoculation
-> parameters. Fitting both to COI leaves them confounded. Set the parasite-side parameters from
-> biology, then calibrate `BITING_RATE` to prevalence/EIR.
+In this setting two-thirds of the relapses at ν = 3 are masked (about 80% in a run with the
+defaults, [section 5]), and the masked share rises with ν, from 0.60 at ν = 2 to 0.88 at ν = 12, as
+larger batches give more relapses of a lineage the host already carries. With the masked
+relapses left out of both, relapses per person-year are inside their target from ν = 2.5 to
+ν = 12, but the relapse fraction stays under its floor of 0.45 at every ν tried: it moves only
+between 0.32 and 0.40 across a six-fold range of ν, and is 0.37 at ν = 3. Read that way, as a
+genotyping study sees relapses, the model's relapse fraction sits at or below the lowest
+population estimate found (40% in the main season in Ethiopia, Golassa & White 2017), and below
+the 77–80% of Papua New Guinean children (Robinson et al. 2015; Ross et al. 2016). That it barely
+moves with ν is what makes it a property of the model at this setting rather than of ν: at ν = 8
+and ν = 12 the other three readings are inside their targets, and the relapse fraction alone keeps
+them out.
+
+COI depends on both the biting rate and the uptake and inoculation parameters, so fitting both to
+COI leaves them confounded. Set the parasite parameters from biology, then calibrate `BITING_RATE`
+to prevalence or the EIR.
+
+### Sensitivity analysis considerations
+
+Several defaults are assumptions rather than measurements, so a result that turns on one of them
+needs a sweep rather than a point value. These are the places where a choice most needs testing,
+ordered by how much the answer is likely to move. `?vivax_params`, `param_info()` and the [Choosing
+parameters vignette](https://shaziaruybal.github.io/malariafwd/articles/parameters.html) cite them
+by number, and `run_grid()` runs a sweep over parameter sets and seeds in parallel.
+
+| # | target | why | status |
+|---|---|---|---|
+| S1 | **`LAMBDA_SPOROZOITES`** (genotypes per bite) | no measurement of genotypes per *natural* bite exists; *Saimiri* monkeys given 13,000 sporozoites intravenously, from the glands of 20 mosquitoes, carried 2 and 4 genotypes (Hazzard et al. 2024), a far larger inoculum than a bite's | **priority** — sweep, don't trust a point value |
+| S2 | **`NU_HYPNOZOITE_BATCH`** | shipped at 3, which sits inside the four targets above at one setting; drives relapse rate, reservoir size and COI | sweep per setting |
+| S3 | **`LAMBDA_OOCYSTS` / `K_OOCYSTS`** | vivax membrane-feeding counts are overdispersed (Miura et al. 2020), with a median of 7.2 oocysts a midgut in wild *An. arabiensis* (Ayele et al. 2023), against the default's mean of 2.31 an uptake | sweep; NB option exists |
+| S4 | **`GAMETOCYTE_DELAY` / `P_GAMETOCYTE`** | shipped at identity; vivax gametocytes appear early (Bousema & Drakeley 2011; Koepfli et al. 2021), so sweep a short delay and a high carriage (3 d and 0.9, say) | knobs exist for exactly this |
+| S5 | **`P_DETECT_RELAPSE`** | relapses are often sub-patent; everything observational depends on it | sweep 0.15–1.0 |
+| S6 | **`ALPHA_ACTIVATE` / `K_LATENCY`** | tropical vs temperate strongly changes relapse periodicity and identifiability | sweep; report tropical and temperate settings separately |
+| S7 | **`MAX_MOI`** | a runaway guard that becomes the measured quantity if set low | confirm it never binds in published runs |
+| S8 | **`MEAN_BLOOD_STAGE_DURATION`** | sets episode overlap and therefore polyclonality and outcrossing | sweep |
+| S9 | **Scale (`N_HOSTS`, `N_MOSQ`)** | prevalence and COI are scale-dependent; a rate fitted on a small population does not transfer | always calibrate at publication scale |
+| S10 | **`MEAN_RECRUD_DELAY`** | 10.5 d is a literature assumption: the one published fit fixes the rate with an informative prior, so no estimate from data exists; the delay sets how many recrudescences a 28-day follow-up sees | **pending parameterisation**; sweep (matters only with `P_RECRUD_GIVEN_FAIL > 0`) |
+
+Per-oocyst sporozoite productivity is an assumption too, equal weight for every oocyst, but there
+is no parameter to sweep: it would take a change to the model, which the
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html) covers.
 
 ---
 
 ## 14. Outputs and cost
 
-**Files per run:** `events.tsv` (the event log — one row per transmission, activation, clearance,
-treatment event, with lineage/pedigree/oocyst ids, `is_dormant`, `is_imported`, `n_hypnozoites`,
-`detected`, `into_patent_lineage`), `state.tsv` (per-tick host and vector state), `params.tsv`
-(**all resolved parameters plus `ACTUAL_SEED`** and the SLiM and package versions — full provenance;
-an extinct run's file ends with an `EXTINCT_TICK` row, and one that never started with a
-`NEVER_STARTED` row, §2), `plasmo.trees` (tskit tree sequence), `model.slim` (the copy of the model
-the run ran), `cmdline.txt` (SLiM's arguments), `run.log` (SLiM's output) and `DONE`, written last. A run is written beside its directory and moved into place when it has finished, so the
-directory holds a whole run or what it held before; a directory that already holds a run is replaced
-only with `overwrite = TRUE`. A grid of runs (`run_grid()`) records its cells in `grid.tsv`, which
-`load_grid()` reads.
+Each run writes its outputs to its own directory: `params.tsv` (every parameter of the run, with
+its seed and the SLiM and package versions), `events.tsv` (the event log), `state.tsv` (every host
+and mosquito on every day), `plasmo.trees` (the tree sequence), and `model.slim`, `cmdline.txt`,
+`run.log` and `DONE`. `?malariafwd-outputs` describes each file, and
+[Reading the outputs](https://shaziaruybal.github.io/malariafwd/articles/anatomy.html) works through
+them on the demo run, including how to repeat a run exactly. A grid of runs (`run_grid()`) also
+writes `grid.tsv`, which `load_grid()` reads. What each number read from these files means is in
+[derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html).
 
-What each number read from these files means is in
-[derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html). Repeating a run exactly,
-and what `params.tsv` and `DONE` record for it, is in
-[reading the outputs](https://shaziaruybal.github.io/malariafwd/articles/anatomy.html), which also
-works through every file above on a real run.
-
-**Identifier hierarchy** — worth internalising, these are not interchangeable:
+**Identifiers.** These are not interchangeable:
 
 | id | meaning |
 |---|---|
-| `pedigree_id` | one SLiM individual = one genome; many per lineage |
-| `lineage_id` | genetic identity / clonal group; propagates through clonal and selfed descent (and through an outcrossed product with no switch, a whole copy of its parent); recombinants mint a fresh one. **COI counts distinct `lineage_id`** |
+| `pedigree_id` | one genome (one SLiM individual); a lineage has many |
+| `lineage_id` | a clonal group; passed on through clonal and selfed descent (and through an outcrossed product with no crossover, a whole copy of its parent), while a recombinant gets a new one. COI counts distinct `lineage_id` |
 | `oocyst_id` | one meiosis / tetrad, ≤ 4 lineages |
-| `brood_id` | one blood meal's co-hatching group, ≥ 1 oocyst; **internal only**, never written to an output |
+| `brood_id` | the oocysts from one blood meal; used inside the model only, never written to an output |
 | `inoculation_id` | one bite or one import |
 
 ### 14.1 `events.tsv` data dictionary
@@ -1237,13 +1193,12 @@ In R, `?events.tsv` gives this table.
 
 <!-- END events.tsv table -->
 
-`into_patent_lineage` looks only at clones born on earlier days: activations, recrudescences and
-bites of the lineage on the same day do not see one another, so two batches of one lineage that
-wake together, with no earlier clone of it in the host, are both 0 (§5).
+`into_patent_lineage` looks only at clones that began on earlier days: activations, recrudescences
+and bites of the lineage on the same day do not see one another, so two batches of one lineage that
+reactivate on the same day, with no earlier clone of it in the host, are both 0 ([section 5]).
 
-**Event vocabulary.** `event_types()` is the authority and returns them as a data.table with
-`event_type`, `stage`, `ends_episode`, `is_onset` and `description`. Rather than reproduce the
-table here, where it would go stale, generate it:
+**Event types.** `event_types()` lists every event type, with its `stage`, whether it begins
+(`is_onset`) or ends (`ends_episode`) an episode, and a `description`:
 
 ```r
 event_types()                                  # all of them
@@ -1263,32 +1218,29 @@ A `*_no_take` suffix is logged when an inoculation produces neither a primary no
 an import's host already carries `MAX_MOI` blood-stage lineages (`vh_inoculation_import_no_take`);
 a local bite refused at `MAX_MOI` leaves no row. `mosq_death` is one row per parasite genome an
 infected mosquito carried when it died; the deaths of uninfected mosquitoes are not logged.
-Note `bloodcure_subpatent` **ends a patent episode** without ending the infection — the clone is
-suppressed, not cleared, and returns later as a `recrudescence` (§9a), unless an MDA round clears
-it first (`mda_subpatent_clear`).
+`bloodcure_subpatent` ends a patent episode without ending the infection: the clone is suppressed,
+not cleared, and returns later as a `recrudescence` ([section 9a]), unless an MDA round clears it
+first (`mda_subpatent_clear`).
 
-> **Derive filters from `event_types()`; do not restate them.** `is_onset` and `ends_episode`
-> mark every way a patent episode begins and ends, so a filter derived from them stays correct as
-> event types are added; `episodes()` applies them to give every clone's span.
+To select events, filter on `is_onset` and `ends_episode` from `event_types()` rather than listing
+event types by hand; `episodes()` does this to give every clone's span.
 
-**`lineage_id` does not identify a genome.** Two properties of the column catch people out,
-and both are deliberate:
+**`lineage_id` does not identify a genome**, for two reasons:
 
-1. **A selfed product reuses its parent's `lineage_id`.** `hv_uptake_clonal` emits a product
-   that is genetically the same lineage, so no new id is minted. Counting `hv_uptake_clonal`
-   as a lineage-creating event therefore puts the same id in the graph twice.
-2. **A recombinant product has no `lineage_id` at all.** A tetrad yields four products with
-   four ids, but a log row holds one, so `hv_uptake_recombinant` writes `NA`. The row records
-   *that* a meiosis happened and *between which* parent lineages, not what came out of it.
+1. A selfed product keeps its parent's `lineage_id`. `hv_uptake_clonal` gives a product of the same
+   lineage, so no new id is created, and counting `hv_uptake_clonal` as an event that creates a
+   lineage puts the same id in the graph twice.
+2. A recombinant uptake has no `lineage_id` in the event log. A tetrad yields four products with
+   four ids, but a row holds one, so `hv_uptake_recombinant` writes `NA`. The row records that a
+   meiosis happened and between which parent lineages, not what came out of it.
 
-Consequently **recombinant ancestry is not reconstructable from `events.tsv`**: lineages are
-created only by `vh_inoculation_seed`, `vh_inoculation_import`, and recombination, and the
-third of those does not report its output. The four ids do exist: `seedTetrad()` assigns them, and
-they appear in `state.tsv` as soon as the mosquito carries them, a brood reading `156|157|158|159`.
-For an analysis, use `pedigree_id`, which is tskit-native and
-unique per genome, and take ancestry from the tree sequence — walking each sample's local-tree
-root across the genome gives its exact founder mosaic, the `roots` matrix of
-`simulate_genotypes()` (§14.4). Analyses keyed on `lineage_id` will silently drop every recombinant.
+So the ancestry of recombinants cannot be reconstructed from `events.tsv`. The four ids do exist,
+and they appear in `state.tsv` as soon as the mosquito carries them, as in a brood reading
+`156|157|158|159`. For an analysis, use `pedigree_id`, which is unique to each genome and is
+recorded in the tree sequence, and take ancestry from the tree sequence. Walking each sample's
+local-tree root along the genome gives its exact founder mosaic, the `roots` matrix of
+`simulate_genotypes()` ([section 14.4]). An analysis keyed on `lineage_id` leaves out every
+recombinant.
 
 ### 14.2 `state.tsv` data dictionary
 
@@ -1314,34 +1266,30 @@ One row per host and per mosquito per day; `load_state()` gives the host rows, a
 
 <!-- END state.tsv table -->
 
-Note `moi_dormant` (genotypes) and `hyp_reservoir_size` (individuals) are different quantities and
-are routinely confused.
+`moi_dormant` counts the distinct genotypes in the reservoir and `hyp_reservoir_size` the
+hypnozoites, so the two are different quantities.
 
-**Prevalence is patent prevalence.** `moi_active > 0` is the model's prevalence, and it excludes
-subpatent carriers by construction — which is the right reading for a microscopy-era definition,
-and the one every calibration number here was scored against. For total carriage use
+**Prevalence is patent prevalence.** `moi_active > 0` is the model's prevalence, and it leaves out
+subpatent carriers, as a microscopy survey would. Every calibration number here was scored against
+it. For total carriage use
 `moi_active > 0 | moi_subpatent > 0`. `host_state_prevalence()` reports a host with subpatent
 clones and no patent one as `subpatent`, with or without hypnozoites.
 
-**`lineage_ids` is `|`-separated and de-duplicated.** The column is written as
-`paste(unique(individuals.getValue("lineage_id")), sep="|")`, so three things follow and each
-has caught someone out:
+**`lineage_ids` lists the distinct lineages present, separated by `|`.** So:
 
-- **The separator is a pipe, not a comma.** A mosquito carrying `156|157|36|101` splits on `,`
-  into one token, which then parses as a single lineage of the wrong identity rather than four.
-  Split on `|`.
-- **Values are unique()d**, so the number of ids is a count of distinct *lineages*, not of
-  genomes. A selfed oocyst's four identical products appear as one id. This is consistent with
-  `moi_active`, which is also a lineage count.
+- Split it on `|`, not on a comma. A mosquito carrying `156|157|36|101` split on `,` gives one token,
+  which parses as a single lineage of the wrong identity rather than four.
+- The number of ids is a count of distinct lineages, not of genomes. A selfed oocyst's four
+  identical products appear as one id, as in `moi_active`, which is also a lineage count.
 
 ### 14.3 Computational cost
 
-The dominant expense is **pairwise IBD**, not the simulation. Tree-sequence loading is
-second. Simulation itself is cheap (a 150-host, 3-year run is tens of seconds). Budget accordingly
-when scaling the number of sampled genomes, and prefer cross-matrices over n² where possible.
-Segments cost more than the pair fractions: on a 50-host run, the 23,436 pairs among 217 cases
-with their 190,151 segments take about a second. For a few pairs among many genomes, list them:
-`ibd_pairs(pairs =)` and `ibd_segments()` compute only the pairs given, about 0.2 ms each.
+Most of the cost is in computing pairwise IBD, not in the simulation, and loading the tree sequence
+comes second. Simulation itself is cheap (a 150-host, 3-year run is tens of seconds). Budget
+accordingly when scaling the number of sampled genomes, and prefer cross-matrices over n² where
+possible. Segments cost more than the pair fractions: on a 50-host run, the 23,436 pairs among 217
+cases with their 190,151 segments take about a second. For a few pairs among many genomes, list
+them: `ibd_pairs(pairs =)` and `ibd_segments()` compute only the pairs given, about 0.2 ms each.
 `simulate_genotypes()` paints 2,000 genomes at 5,000 loci in about a second on a 300-host 3-year
 run, and its matrices take about 24 bytes a genome and locus (240 MB there); give large sets of
 genomes in batches with one seed. `write_vcf()` writes that object in about a second.
@@ -1397,35 +1345,34 @@ The terms used across the package, its help pages and this document.
 | **genome** | one parasite genome, one individual of the simulation: a bite, an import, a relapse and a recrudescence each make a new one, and a batch is one genome standing for its count |
 | **pedigree id** | `pedigree_id`, a genome's id, unique within a run and the key of every genetic table; 0 is a genome and -1 means none |
 | **founder** / **import** | a founder host is seeded at the start of a run; an import arrives in a host from outside the population. The root genomes are the founder templates, one per founder lineage, and the imports: founder hosts of one lineage carry clonal copies of its template (IBD 1) |
-| **lineage** | a genetic identity / clonal group. Propagates through clonal and selfed descent (and through an outcrossed product with no switch, a whole copy of its parent); recombinants mint a new one. **COI counts distinct lineages.** In the package *lineage* always means this clonal group, `lineage_id`; the genealogy is the tree sequence |
-| **brood** | one blood meal's co-hatching group of oocysts (≥ 1 oocyst) |
+| **lineage** | a clonal group, `lineage_id`. It is passed on through clonal and selfed descent (and through an outcrossed product with no crossover, a whole copy of its parent), while a recombinant gets a new one. COI counts distinct lineages. In the package *lineage* always means this group; the genealogy is the tree sequence |
+| **brood** | the oocysts from one blood meal (1 or more) |
 | **oocyst** | one meiosis, producing a tetrad of ≤ 4 lineages |
 | **tetrad** | the four products of one meiosis: for an outcrossed oocyst, four mosaics of the two parents, two carrying each parent's allele at every locus, in two pairs of meiosis II sisters |
 | **batch** | the hypnozoites deposited by one bite, stored as a single object with a count |
 | **case** | a clone onset, one row of `classify_cases()`: a bite or an import that gave a blood-stage infection, a relapse or a recrudescence; founder seeding is not a case |
-| **episode** | the clones that became **patent** in one host on one day: a primary (one per genotype a bite delivered), a relapse or a recrudescence, named by `episode_id`. A clone suppressed below patency is not part of an episode while it is suppressed. Readings named `_episodes` (`relapse_frac_episodes`) count clone onsets, each a row of `classify_cases()` |
+| **episode** | the clones that became patent in one host on one day: a primary (one per genotype a bite delivered), a relapse or a recrudescence, named by `episode_id`. A clone suppressed below patency is not part of an episode while it is suppressed. Readings named `_episodes` (`relapse_frac_episodes`) count clone onsets, each a row of `classify_cases()` |
 | **clone** | one blood-stage parasite genome in a host, from its onset (a bite, an import, founder seeding, a relapse or a recrudescence) to its end; `episodes()` lists them |
-| **recurrence** | any episode of a host after its first: relapse, reinfection or recrudescence, all represented (§9a). `recurrences()` pairs it with the earlier ones |
-| **recrudescence** | re-expansion to patency of a clone that survived a treatment course. Mints a new genome clonal to the holder it came from. A **case** but not an **acquisition**: no new parasite entered the host |
-| **subpatent** | present in the blood but below the detection threshold — not counted in `moi_active`, not detectable, not reached by a case course (an MDA round reaches it), but still transmissible at `SUBPATENT_INFECTIVITY` |
-| **holder** | the suppressed clone a recrudescence comes from; it is retired when its replacement is minted, which keeps the pair MOI-neutral, or cleared by an MDA round (`mda_subpatent_clear`), which cancels the recrudescence |
-| **acquisition** | an episode in which a new parasite genome entered the host — imported, local reinfection, or relapse. **Not** recrudescence. Force-of-infection rates count acquisitions; case counts count episodes |
-| **homologous / heterologous relapse** | relapse genetically identical to / different from the acute infection |
-| **molFOB** | compound force of blood-stage infection, relapses **included**, recrudescence **excluded** (it is not a new clone): `molfob_clones_per_py`; `molfob_episodes_per_py` counts recrudescences too |
-| **FOI** | force of infection: new blood-stage clones from bites and imports, relapses **excluded**: `foi_per_py` |
-| **EIR** | entomological inoculation rate: infectious bites per person-year, `eir_per_py` (§4.1) |
+| **recurrence** | any episode of a host after its first: relapse, reinfection or recrudescence, all represented ([section 9a]). `recurrences()` pairs it with the earlier ones |
+| **recrudescence** | re-expansion to patency of a clone that survived a treatment course. It creates a new genome, clonal to the suppressed clone it came from. A case but not an acquisition: no new parasite entered the host |
+| **subpatent** | present in the blood but below the detection threshold: not counted in `moi_active`, not detectable and not reached by a case course (an MDA round reaches it), but still transmissible at `SUBPATENT_INFECTIVITY` |
+| **suppressed clone** | a clone that survived a treatment course below patency. When it recrudesces it is retired and replaced by a new genome cloned from it, which leaves the host's COI unchanged; an MDA round can clear it first (`mda_subpatent_clear`), which cancels the recrudescence |
+| **acquisition** | a case that began a new blood-stage clone in its host: an import, a local reinfection or a relapse, but not a recrudescence. Force-of-infection rates count acquisitions; case counts count every case |
+| **molFOB** | molecular force of blood-stage infection: every new blood-stage clone per person-year, whatever brought it — a bite, an import or a relapse — with recrudescences left out (they are not new clones), `molfob_clones_per_py`; `molfob_episodes_per_py` counts recrudescences too |
+| **FOI** | force of infection: new blood-stage clones from bites and imports per person-year, relapses left out, `foi_per_py` |
+| **EIR** | entomological inoculation rate: infectious bites per person-year, `eir_per_py` ([section 4.1]) |
 | **COI** / **MOI** | one quantity here: the distinct patent blood-stage lineages in a host, `moi_active`. `MAX_MOI` gates new inoculations rather than capping COI: a host already carrying that many blood-stage lineages, patent or subpatent, takes no new bite or import, but relapses bypass it and a bite is admitted whole |
 | **transmission link** | a parent genome of an oocyst and a genome the oocyst's products infected: `direct` (a bite's blood stage) or `liver` (a relapse of the batch a bite left); a host's own relapses are not links |
 | **Rc** | the case reproduction number: the mean number of secondary cases per case, by true origin, from `rc_by_origin()` ([derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html)) |
 | **transmission chain** | a connected group of transmission links: `chain_id` and `chain_size` on `transmission_links()` |
-| **IBD** | identity by descent: two genomes share a stretch because both inherited it from one common ancestor; a pair's IBD is the share of the genome they share this way (§6.2) |
-| **iIBD** | mean IBD among co-present strains within one host |
+| **IBD** | identity by descent: two genomes share a stretch because both inherited it from one common ancestor; a pair's IBD is the share of the genome they share this way ([section 6.2]) |
+| **iIBD** | the mean IBD among the strains present together in one host |
 | **ground-truth IBD** | IBD read from the recorded genealogy, as opposed to marker-inferred; every shared stretch counts, of any age and length |
-| **IBD segment** | a maximal stretch over which two genomes descend from one common ancestor, cut at the chromosome junctions (§6.3) |
+| **IBD segment** | a maximal stretch over which two genomes descend from one common ancestor, cut at the chromosome junctions ([section 6.3]) |
 | **ARG** | the ancestral recombination graph: the genealogy of every genome along the genome, recorded as the tree sequence `plasmo.trees` (`arg_summary()`) |
 | **TMRCA** | the time to the most recent common ancestor of two genomes (`arg_tmrca()`) |
-| **ν** | `NU_HYPNOZOITE_BATCH`, the mean number of hypnozoites one infectious bite leaves in the liver (§5) |
-| **root genome** | a genome with no recorded ancestry, a founder template or an import; every genome descends from exactly one at each position (§14.4) |
+| **ν** | `NU_HYPNOZOITE_BATCH`, the mean number of hypnozoites one infectious bite leaves in the liver ([section 5]) |
+| **root genome** | a genome with no recorded ancestry, a founder template or an import; every genome descends from exactly one at each position ([section 14.4]) |
 | **PLAF** | population-level allele frequency; in `simulate_genotypes()` the ALT frequency among the root genomes |
 
 ---
@@ -1588,3 +1535,32 @@ Software named in this document, without a paper cited here: EMOD
 (<https://github.com/EMOD-Hub/EMOD>), PlasmoSim (<https://github.com/mrc-ide/PlasmoSim>),
 recombuddy (<https://github.com/PlasmoGenEpi/recombuddy>), SIMPLEGEN
 (<https://github.com/mrc-ide/SIMPLEGEN>) and krsim, which has neither yet. tskit's documentation is at <https://tskit.dev>.
+
+<!-- Section links. The anchors are the ones pkgdown generates for this page; the URLs are
+     absolute so that they also work when the file is read on GitHub. -->
+
+[section 2]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_2-scale-and-the-tick-cycle
+[section 2.1]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_21-tick-pseudocode
+[section 3]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_3-human-hosts
+[section 4]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_4-mosquitoes
+[section 4.1]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_41-mapping-to-rossmacdonald-quantities
+[section 5]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_5-the-hypnozoite-reservoir
+[section 5.1]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_51-formal-specification
+[section 6]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_6-the-mosquito-stage-uptake-meiosis-sporozoites
+[section 6.1]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_61-the-zero-truncated-count-distributions
+[section 6.2]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_62-tetrad-genetics-and-the-expected-ibd-ladder
+[section 6.3]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_63-recombination
+[section 8]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_8-importation
+[section 9]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_9-interventions-and-the-observation-layer
+[section 9a]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_9a-recurrence-and-persistence-relapse-reinfection-recrudescence
+[section 10]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_10-parameters
+[section 11]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_11-assumptions-and-simplifications
+[section 12]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_12-relationship-to-existing-models
+[section 13]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_13-calibration-status
+[section 14]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_14-outputs-and-cost
+[section 14.1]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_141-eventstsv-data-dictionary
+[section 14.2]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_142-statetsv-data-dictionary
+[section 14.4]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_144-genotype-data
+[section 16]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_16-glossary
+[sensitivity analysis considerations]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#sensitivity-analysis-considerations
+[resurgence boosts]: https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#resurgence-boosts

@@ -15,11 +15,12 @@
 #'
 #' The defaults are an illustrative preview, 40 hosts for a year, not a calibrated setting: at them
 #' the relapse rate is above its calibration target even with `NU_HYPNOZOITE_BATCH = 3`.
-#' `NU_HYPNOZOITE_BATCH = 3` is the value fitted to four calibration targets, ranges taken from
+#' `NU_HYPNOZOITE_BATCH = 3` sits inside all four calibration targets, ranges taken from
 #' published *P. vivax* studies, at moderate transmission (`BITING_RATE` 0.08 with 2 mosquitoes per host and
-#' 400 hosts): section 13 of the
+#' 400 hosts), when every relapse is counted; leaving out the relapses a genotyping study could not
+#' see, the relapse fraction falls below its range. Section 13 of the
 #' [model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html) gives the
-#' targets and their sources, and `inst/validation/calibrate_nu.R` repeats the fit. Re-fit it when
+#' targets, their sources and both readings, and `inst/validation/calibrate_nu.R` measures them. Re-fit it when
 #' transmission or scale change, since both move the relapse rate.
 #' `BITING_RATE`, with `N_MOSQ / N_HOSTS`, sets the transmission intensity and is for each study to
 #' choose.
@@ -39,7 +40,10 @@
 #' *Parameters* section below gives what each may be, and [param_info()] the same as a table. Each
 #' value is a number, `TRUE`/`FALSE` or a string, as its default is; numbers are finite, and
 #' strings are UTF-8 text without control characters. The tables are also in section 10 of the
-#' [model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html).
+#' [model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html). Where a
+#' row cites a *sensitivity* number, such as `sensitivity S1`, that is one of the sensitivity
+#' analysis considerations of section 13 of the model description, which gives the evidence behind
+#' the advice; [run_grid()] runs the sweep.
 #'
 #' Several sizes are capped far above anything realistic, so a cap binds only on an absurd value;
 #' each parameter's row below gives its own, [uptake_moments()] the oocyst one. A founder-free run whose imports never establish a

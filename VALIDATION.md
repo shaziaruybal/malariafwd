@@ -1,25 +1,27 @@
 # malariafwd v0.1.0 — validation
 
-How the model is checked: the validation scripts and what each found, and the numeric audit of the
-recombination machinery. The
-[model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html) says what the
-model does, and its section 13 gives which parameters are calibrated to data and which are not.
+How the model is checked: the validation scripts and what each found, and the numeric audits of the
+hypnozoite reservoir and the recombination machinery against theory. For more details on the model, see the
+[model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html) and section 13 speciies which parameters are calibrated to data and which are not.
 
 ## Validation suite
 
 `inst/validation/` ships five scripts: assertion checks on a run's event log and genealogy, the
 calibration of `NU_HYPNOZOITE_BATCH`, and two numeric audits of the recombination machinery.
 `inst/validation/RESULTS.md` records the last full run — its date, commit and versions, and how
-many checks each script passed. The counts are there rather than here, so that they come from a
-run rather than from editing by hand.
+many checks each script passed. 
+
+The scripts are installed with the package. List them with
+`dir(system.file("validation", package = "malariafwd"))`, and run one with `source()`, for example
+`source(system.file("validation", "audit_events_and_ibd.R", package = "malariafwd"))`.
 
 | script | what it checks |
 |---|---|
 | `audit_events_and_ibd.R` | event-log integrity, transmission links, the ARG and IBD, and genotype painting, on each of three configurations |
 | `check_parameters.R` | that the structural invariants hold across 34 configurations, and that each parameter moves the model the way it should |
-| `calibrate_nu.R` | that every run completes, that the shipped ν does not die out, and that it sits inside all four targets; it makes the table below |
-| `audit_arg_recombination.R` | a numeric audit; see below |
-| `audit_arg_junctions.R` | a numeric audit; see below |
+| `calibrate_nu.R` | that every run completes, that the shipped ν does not die out, and that it sits inside all four targets; its results are the table in section 13 of the model description |
+| `audit_arg_recombination.R` | a numeric audit, each quantity scored against its expectation; see below |
+| `audit_arg_junctions.R` | a numeric audit, each quantity scored against its expectation; see below |
 
 ### Event-log integrity
 
@@ -44,7 +46,7 @@ observed column gives the three in that order.
 | recombinant uptakes record two distinct parents | always | 9.4%, 23.9% and 13.0% recombinant |
 
 The over-draw check guards the retirement of exhausted batches, which the Eidos scoping trap in the
-[implementation notes](https://shaziaruybal.github.io/malariafwd/IMPLEMENTATION_NOTES.html) would
+[notes for developers](https://github.com/shaziaruybal/malariafwd/blob/main/IMPLEMENTATION_NOTES.md) would
 break silently: an unretired batch keeps activating after it has run out.
 
 ### ARG and IBD
@@ -92,6 +94,25 @@ Monotonicity and switch checks — that each parameter moves the model in the di
 | `CHROMOSOMES` subset | 3 chromosomes simulated |
 | `run_grid()` completes and returns one row per (set × seed) | 4 runs, 4 rows, 4 dirs |
 
+## Hypnozoite dynamics against theory
+
+The reservoir's rates are checked against the closed forms of section 5.1 of the
+[model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html), with
+α = `ALPHA_ACTIVATE` = 1/170, μ = `MU_HYPNOZOITE` = 1/442 and δ = `DELTA_LATENCY` = 1/100. These
+checks are in `tests/testthat/test-run.R`, so they run wherever the test suite finds SLiM, rather
+than only in a release run. Each row gives the settings and seed it comes from.
+
+| property | expectation | observed |
+|---|---|---|
+| share of hypnozoites that activate rather than die | α/(α + μ) = **0.722** | **0.699** of 448 resolved (313 activated, 135 died); 120 hosts, 240 mosquitoes, 365 days, biting 0.12, co-transmission on, seed 2 |
+| the same for a temperate batch, which must pass two latency stages first | [δ(1 − μ)/(1 − (1 − δ)(1 − μ))]² × α/(α + μ) = **0.480** | **0.501** of 874 resolved (438 activated, 436 died); one pulse of 300 imports with no onward transmission, `K_LATENCY = 2`, 1,500 days, seed 3 |
+| blood-stage clones last `MEAN_BLOOD_STAGE_DURATION` days | **2.00** days at `MEAN_BLOOD_STAGE_DURATION = 2` | **2.02** days over 1,000 founder clones; founders only, 40 days, seed 6 |
+
+The temperate row is the one that exercises latency: each latent day a batch loses μ of its
+hypnozoites before it can move on a stage, so under half of a temperate batch ever relapses,
+against 0.722 without latency. Both reservoir rows measure hypnozoites rather than relapses,
+because hypnozoites of one batch that activate on the same day give a single relapse (section 5.1).
+
 ## Recombination machinery audit
 
 | property | expectation | observed |
@@ -104,6 +125,11 @@ Monotonicity and switch checks — that each parameter moves the model in the di
 | a product's parent across 200 kb within a chromosome | φ = e^(−2r × 200 kb) = 0.744 | **φ = 0.712** at 85.6% the same |
 | IBD segments two products of one oocyst share (two unrelated founder parents) | mean L/(14 + 2rL) = 0.49 Mb, 16.6 a pair | **0.48 ± 0.02 Mb**, 16.8 a pair (85 pairs from 45 oocysts) |
 | IBD segments a product shares with its parent | mean L/(14 + rL) = 0.76 Mb, 16.0 a product | **0.78 Mb**, 15.9 a product (100 products; KS p = 0.07 against the map) |
+
+Each row above is scored against its expectation, within 3 standard errors where it has one, and
+the audit that measures it fails if any row is outside. So a change that breaks the map stops the
+script rather than only moving a printed number, and `RESULTS.md` records how many checks each
+audit passed: 4 in `audit_arg_recombination.R` and 6 in `audit_arg_junctions.R`.
 
 Segments are counted as the
 [derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html) define them, with no

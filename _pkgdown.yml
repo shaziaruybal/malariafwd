@@ -3,6 +3,22 @@ url: https://shaziaruybal.github.io/malariafwd/
 template:
   bootstrap: 5
   light-switch: true
+  # Colours from the logo; the rest of the styling is in pkgdown/extra.css
+  bslib:
+    primary: "#B8334E"           # links: a deeper rose than the logo's coral, which is too light for text
+    body-color: "#012E2E"        # the wordmark's ink
+    headings-color: "#26664B"    # the mosquito's green
+    code-color: "#012E2E"
+    navbar-light-bg: "#012E2E"
+    navbar-dark-bg: "#0A1412"
+    body-bg-dark: "#0E1A17"
+    body-color-dark: "#E6EEEA"
+    link-color-dark: "#FD838D"
+    headings-color-dark: "#89CDAA"
+    code-color-dark: "#E6EEEA"
+    base_font: {google: "Atkinson Hyperlegible"}
+    heading_font: {google: "Lexend"}
+    code_font: {google: "JetBrains Mono"}
 
 navbar:
   structure:
@@ -16,23 +32,15 @@ navbar:
         href: MODEL_DESCRIPTION.html
       - text: Design decisions
         href: DECISIONS.html
-      - text: Validation
-        href: VALIDATION.html
       - text: Derived metrics
         href: METRICS.html
-      - text: Implementation notes
-        href: IMPLEMENTATION_NOTES.html
       - text: Ongoing and future work
         href: ROADMAP.html
-      - text: Validation scripts and their results
-        href: https://github.com/shaziaruybal/malariafwd/tree/main/inst/validation
 
 home:
   links:
   - text: Model description
     href: MODEL_DESCRIPTION.html
-  - text: Design decisions
-    href: DECISIONS.html
 
 reference:
 - title: Start here
@@ -110,4 +118,4 @@ reference:
 articles:
 - title: Guides
   navbar: ~
-  contents: [malariafwd, parameters, anatomy]
+  contents: [malariafwd, articles/representative-run, parameters, anatomy]

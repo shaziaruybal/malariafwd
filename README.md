@@ -18,7 +18,7 @@
 
 *malariafwd* is built for questions whose answers are normally unobservable: for instance, is a recurrence a relapse, a reinfection or a recrudescence? How much of a case load comes from the hypnozoite reservoir? How robustly does an IBD or COI estimator recover the ground truth? How identifiable are IBD and other genetic metrics under given transmission and parasite diversity conditions? 
 
-Further details on the model can be found in the [model documentation](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html).
+Further details on the model can be found in the [model documentation](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html) and the package [website](https://shaziaruybal.github.io/malariafwd/).
 
 ## Requirements
 
@@ -109,30 +109,24 @@ each run directory (`?events.tsv` and `?state.tsv` describe the columns). `retic
 sequence. Multi-run sweeps parallelise via `future`. Set `VERBOSE = TRUE` to see the
 full per-event narration; the default is quiet.
 
-## Learn more
+## Documentation
 
-- [Getting started](https://shaziaruybal.github.io/malariafwd/articles/malariafwd.html): a run,
-  from its parameters to its ground truth and IBD.
-- [Choosing parameters](https://shaziaruybal.github.io/malariafwd/articles/parameters.html): the
-  parameters that are easy to get wrong, and how to choose a value for each.
-- [Reading the outputs](https://shaziaruybal.github.io/malariafwd/articles/anatomy.html): what
-  each output holds, and how to read it.
+The [website](https://shaziaruybal.github.io/malariafwd/) has the guides, the function reference
+and the model documents. To start:
+
+- [Getting started](https://shaziaruybal.github.io/malariafwd/articles/malariafwd.html): a first
+  run, from its parameters to its ground truth and IBD.
+- [A representative run](https://shaziaruybal.github.io/malariafwd/articles/representative-run.html):
+  what a run of a realistic size looks like, and the code that makes it.
 - [Reference](https://shaziaruybal.github.io/malariafwd/reference/): every function, starting with
   the terms they share (`?malariafwd`).
 - [Model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html): the
   model in full, with its parameters and assumptions.
-- [Design decisions](https://shaziaruybal.github.io/malariafwd/DECISIONS.html): why each
-  modelling choice was made.
 - [Validation](https://shaziaruybal.github.io/malariafwd/VALIDATION.html): how the model is
   checked, and what each check found.
-- [Derived metrics](https://shaziaruybal.github.io/malariafwd/METRICS.html): what each number a run
-  yields means, and how it is counted.
-- [Ongoing and future work](https://shaziaruybal.github.io/malariafwd/ROADMAP.html): the sensitivity
-  analyses still needed and the extensions planned.
-- The validation scripts are installed with the package, with the results of their last run in
-  `RESULTS.md`: list them with `dir(system.file("validation", package = "malariafwd"))` and run
-  one with `source()`, for example
-  `source(system.file("validation", "audit_events_and_ibd.R", package = "malariafwd"))`.
+
+The other guides, the design decisions, the derived metrics and the roadmap are in the website's
+menus.
 
 ## Limitations
 

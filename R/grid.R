@@ -155,7 +155,7 @@
 #'   `suppressWarnings()`, and the warning that lists the failed cells is then an error, so nothing
 #'   is returned; the
 #'   cells that ran are on disk. The caller's random-number stream is left as it was.
-#' @examplesIf slim_available()
+#' @examplesIf interactive() && slim_available()
 #' sets <- list(low = vivax_params(BITING_RATE = 0.05, SIM_DAYS = 100),
 #'              high = vivax_params(BITING_RATE = 0.12, SIM_DAYS = 100))
 #' out <- tempfile("sweep")
@@ -353,7 +353,7 @@ run_grid <- function(param_sets, seeds = 1L, outdir_base, model = slim_model(),
 #' @param params `"varying"` (the default) for the parameters whose values differ between the
 #'   cells, `"all"` for every parameter, each of its type.
 #' @return a `data.table`, as [run_grid()] returns.
-#' @examplesIf slim_available()
+#' @examplesIf interactive() && slim_available()
 #' out <- tempfile("sweep")
 #' run_grid(vivax_params(SIM_DAYS = 100), seeds = 1:2, outdir_base = out)
 #' load_grid(out)

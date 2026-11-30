@@ -13,8 +13,37 @@ trees_path(run)
 the path to \code{plasmo.trees}.
 }
 \description{
-Path to a run's tree-sequence file
+\code{plasmo.trees} holds the genealogy of every parasite genome of a run as a tskit tree sequence. The
+package's IBD, ARG and genotype functions read it for you; use this path to read it with tskit
+yourself.
 }
+\section{Reading the tree sequence yourself}{
+
+Four things to know when you read \code{plasmo.trees} with tskit directly:
+\itemize{
+\item SLiM gives each genome two nodes: the genome itself (\verb{is_vacant = [0]} in its metadata) and an
+isolated placeholder (\verb{is_vacant = [1]}), which shares nothing with any genome. About half of
+\code{ts.samples()} are placeholders, so filter them out.
+\item The genealogy is a forest, i.e. each founder lineage and each import is an independent root, and
+most pairs never share an ancestor. tskit's branch-mode \code{divergence()} is therefore not a
+relatedness measure here, and a time to the most recent common ancestor (TMRCA) derived from it
+can come out older than the run. Use \code{\link[=ibd_pairs]{ibd_pairs()}} or \code{\link[=arg_tmrca]{arg_tmrca()}} instead.
+\item The segments of tskit's \code{ibd_segments()} are pieces of paths through the trees: they depend on
+the samples the tree was simplified to, and a stretch can run across a chromosome junction.
+Merge abutting pieces with the same ancestor, and cut them at the junctions that \code{\link[=chrom_map]{chrom_map()}}
+gives, before counting or drawing them. \code{\link[=ibd_segments]{ibd_segments()}} does both.
+\item To paint alleles on the root genomes with tskit, simplify with \code{keep_input_roots=True}
+(otherwise the roots are the most recent common ancestors of the genomes kept, and change with
+them), give each mutation \verb{metadata=\{"mutation_list": []\}}, which SLiM's schema requires, and read
+\code{genotype_matrix(isolated_as_missing=False)}. By default a genome alone under its root genome,
+such as an import that infected none of the genomes kept, reads as missing wherever its root
+genome is REF. \code{\link[=simulate_genotypes]{simulate_genotypes()}} does all of this for you.
+}
+
+A node's population does not name a host: an imported genome's node keeps the temporary population
+the genome was created in.
+}
+
 \examples{
 trees_path(example_run())
 file.exists(trees_path(example_run()))

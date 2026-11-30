@@ -1,0 +1,24 @@
+/* The site's colours come from the logo and are set in _pkgdown.yml. The logo's coral (#E84C68)
+   is too light to read as text, so it only draws the rule under the navbar. */
+
+/* light text on the ink navbar, in light and dark mode alike */
+.navbar {
+  color: rgba(255, 255, 255, 0.82);
+  --bs-navbar-color: rgba(255, 255, 255, 0.82);
+  --bs-navbar-hover-color: #ffffff;
+  --bs-navbar-active-color: #ffffff;
+  --bs-navbar-brand-color: #ffffff;
+  --bs-navbar-brand-hover-color: #ffffff;
+  --bs-navbar-toggler-border-color: rgba(255, 255, 255, 0.25);
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.82%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+  border-bottom: 3px solid #E84C68;
+}
+
+/* mint code: blocks, and inline code outside them */
+pre, div.sourceCode { background: #EEF6F0; border-radius: 10px; }
+:not(pre) > code { background: #EEF6F0; padding: 0.1em 0.3em; border-radius: 4px; }
+h1 code, h2 code, h3 code, h4 code { color: inherit; }
+
+[data-bs-theme="dark"] pre,
+[data-bs-theme="dark"] div.sourceCode,
+[data-bs-theme="dark"] :not(pre) > code { background: #13241F; }

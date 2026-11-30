@@ -17,6 +17,13 @@ invisible(py_run_string("import tskit"))
 FIGS <- Sys.getenv("MALARIAFWD_FIGS", file.path(tempdir(), "malariafwd-figs"))
 dir.create(FIGS, recursive = TRUE, showWarnings = FALSE)
 OUT  <- file.path(tempdir(), "mfw_arg")
+## Each audited quantity is scored against its expectation, so that a regression fails the script
+## rather than only printing a number: the counts below are what inst/validation/RESULTS.md records.
+PASS <- 0; FAIL <- 0
+ok <- function(lbl, cond, detail = "") {
+  if (isTRUE(cond)) { PASS <<- PASS + 1; cat(sprintf("  PASS  %-52s %s\n", lbl, detail)) }
+  else              { FAIL <<- FAIL + 1; cat(sprintf("  FAIL  %-52s %s\n", lbl, detail)) }
+}
 
 R_WITHIN <- 7.4e-7
 PVP01 <- c(1021664, 956327, 896704, 1012024, 1524814, 1042791, 1652210,
@@ -49,9 +56,8 @@ cat(sprintf("distinct breakpoint positions: %d\n", length(bp)))
 on_j <- bp %in% junctions
 cat(sprintf("\nbreakpoints exactly at a chromosome junction: %d / %d (%.1f%%)\n",
             sum(on_j), length(bp), 100 * mean(on_j)))
-cat(sprintf("  all 13 junctions used? %s\n",
-            if (length(unique(bp[on_j])) == 13) "YES" else
-              sprintf("only %d of 13", length(unique(bp[on_j])))))
+n_junc_used <- length(unique(bp[on_j]))
+ok("all 13 chromosome junctions used", n_junc_used == 13L, sprintf("%d of 13", n_junc_used))
 ## expected share per product: 13 junctions x r=0.5 vs the within-chromosome map length
 exp_j <- 13 * 0.5; exp_w <- sum(PVP01) * R_WITHIN
 cat(sprintf("  expected junction share of crossovers = %.1f%% (%.1f junction vs %.1f within per product)\n",
@@ -69,8 +75,8 @@ cat(sprintf("  CV of per-Mb density across chromosomes = %.3f (0 = perfectly uni
 ## position WITHIN each chromosome should be uniform -> KS test on the pooled relative position
 relpos <- (w - c(0, bounds)[chr_of]) / PVP01[chr_of]
 ks <- suppressWarnings(stats::ks.test(relpos, "punif"))
-cat(sprintf("  KS test of within-chromosome position vs Uniform(0,1): D = %.3f, p = %.3f%s\n",
-            ks$statistic, ks$p.value, if (ks$p.value > 0.01) "  (consistent with uniform)" else "  <-- CHECK"))
+ok("within-chromosome breakpoint position is uniform", ks$p.value > 0.01,
+   sprintf("KS vs Uniform(0,1): D = %.3f, p = %.3f", ks$statistic, ks$p.value))
 
 ## ---- (c) segments a meiotic product shares with its parent ~ Exponential(mean 1/r) ----
 ## Inside a chromosome a product of four-strand meiosis changes parent at rate r: chiasmata
@@ -124,11 +130,11 @@ if (nrow(segs)) {
   Lg <- sum(PVP01); rLg <- R_WITHIN * Lg
   cat(sprintf("  %.1f segments a product, mean %.3f Mb | closed form %.1f, L/(14 + rL) = %.3f Mb\n",
               nrow(segs) / nrow(xo), mean(segs$length) / 1e6, (14 + rLg) / 2, Lg / (14 + rLg) / 1e6))
-  cat(sprintf("  KS test against the expected lengths: D = %.3f, p = %.3f%s\n", ks_c$statistic, ks_c$p.value,
-              if (ks_c$p.value > 0.01) "  (consistent with the map)" else "  <-- CHECK"))
-  cat(sprintf("  crossovers per product: %.2f +/- %.2f | expected r x genome length = %.2f%s\n",
-              mean(xo$n), xo_se, exp_w,
-              if (abs(mean(xo$n) - exp_w) <= 3 * xo_se) "  (consistent with the map)" else "  <-- CHECK"))
+  ok("product-parent segment lengths follow the map", ks_c$p.value > 0.01,
+     sprintf("KS vs the expected lengths: D = %.3f, p = %.3f", ks_c$statistic, ks_c$p.value))
+  ok("crossovers per product match r x genome length",
+     abs(mean(xo$n) - exp_w) <= 3 * xo_se,
+     sprintf("%.2f +/- %.2f vs %.2f expected", mean(xo$n), xo_se, exp_w))
 }
 
 ## ---------------- figure ----------------
@@ -170,3 +176,6 @@ if (nrow(segs)) {
 ggsave(file.path(FIGS, "ARG_recombination.png"), wrap_plots(pl, ncol = 1),
        width = 11, height = 3.2 * length(pl), dpi = 140)
 cat("\nwrote", file.path(FIGS, "ARG_recombination.png"), "\n")
+
+cat(sprintf("\n================ %d passed, %d failed ================\n", PASS, FAIL))
+if (FAIL > 0) quit(status = 1)

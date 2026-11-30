@@ -22,7 +22,7 @@ copied still loads. It warns, naming up to five, when a cell recorded as \code{o
 its whole run, and says so when the cells were run by different versions of SLiM or malariafwd.
 }
 \examples{
-\dontshow{if (slim_available()) withAutoprint(\{ # examplesIf}
+\dontshow{if (interactive() && slim_available()) withAutoprint(\{ # examplesIf}
 out <- tempfile("sweep")
 run_grid(vivax_params(SIM_DAYS = 100), seeds = 1:2, outdir_base = out)
 load_grid(out)

@@ -104,7 +104,7 @@
        dropped = setdiff(nm, c(names(d), names(.RECORD_ROWS))))
 }
 
-## ---- the column dictionary (?malariafwd-outputs; MODEL_DESCRIPTION 16.1 and 16.2) ----
+## ---- the column dictionary (?malariafwd-outputs; MODEL_DESCRIPTION 14.1 and 14.2) ----
 
 ## What each column of events.tsv and state.tsv holds, in the schemas' order. One source for the
 ## help page and the manuscript tables, as the parameter dictionary is for the parameters.
@@ -197,6 +197,7 @@
 #' `plasmo.trees` holds one node per genome, keyed by its pedigree id, with node times in ticks before
 #' the end of the run; SLiM's second, vacant node of each genome is not a genome. A run with
 #' `RETAIN_FULL_HISTORY = FALSE` keeps the genomes alive at its end, and most earlier ones leave it.
+#' [trees_path()] gives what to know before reading it with tskit yourself.
 #' @evalRd .outputs_rd()
 #' @name malariafwd-outputs
 #' @aliases events.tsv state.tsv params.tsv plasmo.trees

@@ -45,7 +45,7 @@
 #'   versions, genome and `complete` (see [load_run()]). A run that goes extinct, with no parasite
 #'   left and no importation still to come, ends on that tick and gives a message; so does a
 #'   founder-free run whose imports never established a parasite.
-#' @examplesIf slim_available()
+#' @examplesIf interactive() && slim_available()
 #' run <- run_sim(vivax_params(SIM_DAYS = 100), seed = 1, outdir = tempfile("demo"))
 #' run
 #' summarise_run(run)

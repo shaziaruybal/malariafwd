@@ -62,7 +62,7 @@ p <- vivax_params(
   LAMBDA_SPOROZOITES = 2           # >1 genotype can be co-transmitted in a bite
 )
 print(p)
-unlink(rundir, recursive = TRUE)
+
 t0  <- Sys.time()
 run <- run_sim(p, seed = 1, outdir = rundir)
 cat("   done in", round(as.numeric(Sys.time() - t0, units = "secs")), "s ->", rundir, "\n")

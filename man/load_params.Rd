@@ -26,7 +26,7 @@ directory per session, with class \code{malariafwd_params_mismatch}.
 \examples{
 p <- load_params(example_run())
 p
-\dontshow{if (slim_available()) withAutoprint(\{ # examplesIf}
+\dontshow{if (interactive() && slim_available()) withAutoprint(\{ # examplesIf}
 run <- run_sim(p, seed = 3, outdir = tempfile("seed3"))   # the same settings, another seed
 \dontshow{\}) # examplesIf}
 }

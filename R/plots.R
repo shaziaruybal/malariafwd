@@ -30,7 +30,7 @@ plot_relapse_km <- function(x, title = NULL) {
   ggplot2::ggplot(tab, ggplot2::aes(time, surv)) +
     ggplot2::geom_step(linewidth = .8, colour = "firebrick") +
     ggplot2::coord_cartesian(ylim = c(0, 1)) +
-    ggplot2::labs(title = title, x = "Days since the infection that laid down the batch",
+    ggplot2::labs(title = title, x = "Days since the infection that seeded the batch",
                   y = "Fraction of batches not yet relapsed") +
     theme_malariafwd()
 }
