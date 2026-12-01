@@ -48,12 +48,12 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/shaziaruybal/malariafwd/blob/v0.1.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/shaziaruybal/malariafwd/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="malariafwd-010">malariafwd 0.1.0<a class="anchor" aria-label="anchor" href="#malariafwd-010"></a></h2>
-<p>The first release. malariafwd runs a forward, individual-based simulation of <em>Plasmodium vivax</em> transmission and genetics from R, and reads its recorded genealogy and and infection origins as ground truth: who infected whom, whether each recurrence is a relapse, a reinfection or a recrudescence, and how related any two parasite genomes are. It is a pre-release: the interface and the model may change before 1.0.0. It needs SLiM 5.2 or newer, and Python with tskit for the relatedness functions; <code><a href="../reference/check_setup.html">check_setup()</a></code> reports both.</p>
+<p>The first release. malariafwd runs a forward, individual-based simulation of <em>Plasmodium vivax</em> transmission and genetics from R, and reads its recorded genealogy and infection origins as ground truth: who infected whom, whether each recurrence is a relapse, a reinfection or a recrudescence, and how related any two parasite genomes are. It is a pre-release: the interface and the model may change before 1.0.0. It needs SLiM 5.2 or newer, and Python with tskit for the relatedness functions; <code><a href="../reference/check_setup.html">check_setup()</a></code> reports both.</p>
 <div class="section level3">
 <h3 id="what-it-contains-0-1-0">What it contains<a class="anchor" aria-label="anchor" href="#what-it-contains-0-1-0"></a></h3>
 <ul><li>
@@ -73,7 +73,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="limitations-0-1-0">Limitations<a class="anchor" aria-label="anchor" href="#limitations-0-1-0"></a></h3>
-<ul><li>For several parameters you may need to run sensitivity sweeps and check calibration targets with existing literature. For instance, no empirical study has measured how many genotypes a natural bite delivers. At the defaults (<code>LAMBDA_OOCYSTS</code> and <code>LAMBDA_SPOROZOITES</code> of 2) a bite can co-transmit several. See the <a href="https://shaziaruybal.github.io/malariafwd/articles/parameters.html">Choosing parameters</a> for more details.</li>
+<ul><li>For several parameters you may need to run sensitivity sweeps and check calibration targets against the literature. For instance, no empirical study has measured how many genotypes a natural bite delivers. At the defaults (<code>LAMBDA_OOCYSTS</code> and <code>LAMBDA_SPOROZOITES</code> of 2) a bite can co-transmit several. See <a href="https://shaziaruybal.github.io/malariafwd/articles/parameters.html">Choosing parameters</a>.</li>
 <li>Imported parasites are unrelated to local ones, so an import-detection result is an upper bound.</li>
 <li>Immunity is not modelled. There are no within-host densities, no post-treatment prophylaxis and no spatial structure or heterogeneity.</li>
 </ul><p>The README also lists limitations. The <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model description</a> gives the model in full, with its assumptions and its validation, and the <a href="https://shaziaruybal.github.io/malariafwd/DECISIONS.html">design decisions</a> give the reasons for each modelling choice.</p>
@@ -88,6 +88,8 @@
 <strong>Post-treatment prophylaxis</strong>: protection that wanes after each course.</li>
 <li>
 <strong>More extensive calibration of the treatment and recurrence machinery</strong>, including a chloroquine-resistant setting, in which recrudescence is material rather than negligible.</li>
+<li>
+<strong>Realistic sequence data</strong>: recapitation with msprime, so that the founder genomes share a coalescent history, and neutral mutations overlaid on the genealogy, then a genotyping model for real data, with read depth and sequencing error as in <a href="https://mrc-ide.github.io/KR_simulator/" class="external-link">KR_simulator</a>, to write realistic VCFs.</li>
 </ul><p>The <a href="https://shaziaruybal.github.io/malariafwd/ROADMAP.html">roadmap</a> lists every planned extension with its motivation and ongoing work.</p>
 </div>
 </div>

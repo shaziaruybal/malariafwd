@@ -693,8 +693,8 @@ the same, with
   [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
 The recorded genealogy is a forest, i.e. each founder lineage and each
-import is an independent root, and about most pairs never coalesce.
-tskit’s branch-mode `diversity()` and `divergence()` are therefore not
+import is an independent root, and most pairs never coalesce. tskit’s
+branch-mode `diversity()` and `divergence()` are therefore not
 relatedness measures here; use
 [`ibd_pairs()`](https://shaziaruybal.github.io/malariafwd/reference/ibd_pairs.md)
 or

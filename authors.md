@@ -8,11 +8,12 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/shaziaruybal/malariafwd/blob/v0.1.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/shaziaruybal/malariafwd/blob/main/inst/CITATION)
 
 Ruybal-Pesántez S (2026). *malariafwd: Forward Simulation of Plasmodium
-vivax Transmission and Genetics*. R package version 0.1.0,
-<https://github.com/shaziaruybal/malariafwd>.
+vivax Transmission and Genetics*.
+[doi:10.5281/zenodo.24712057](https://doi.org/10.5281/zenodo.24712057).
+R package version 0.1.0, <https://github.com/shaziaruybal/malariafwd>.
 
     @Manual{,
       title = {{malariafwd}: Forward Simulation of {Plasmodium vivax} Transmission and Genetics},
@@ -20,6 +21,7 @@ vivax Transmission and Genetics*. R package version 0.1.0,
       year = {2026},
       note = {R package version 0.1.0},
       url = {https://github.com/shaziaruybal/malariafwd},
+      doi = {10.5281/zenodo.24712057},
     }
 
 Haller B, Ralph P, Messer P (2025). “SLiM 5: Eco-evolutionary

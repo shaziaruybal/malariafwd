@@ -48,7 +48,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="logo.png" class="logo" alt=""><h1>malariafwd — ongoing and future work</h1>
-      <small class="dont-index">Source: <a href="https://github.com/shaziaruybal/malariafwd/blob/v0.1.0/ROADMAP.md" class="external-link"><code>ROADMAP.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/shaziaruybal/malariafwd/blob/main/ROADMAP.md" class="external-link"><code>ROADMAP.md</code></a></small>
     </div>
 
 <div id="malariafwd--ongoing-and-future-work" class="section level1">
@@ -71,6 +71,8 @@
 <td>including a chloroquine-resistant setting, in which recrudescence is material rather than negligible</td>
 </tr><tr><td>Founder genomes from recombuddy</td>
 <td>We plan to explore integrations with the <code>recombuddy</code> package where synthetic ancestral genomes can be quickly generated from real data (eg MalariaGEN genomes). This could be used for the root genomes in the simulation so that allele frequencies and linkage disequilibrium are realistic</td>
+</tr><tr><td>Realistic sequence data: msprime and a sequencing model</td>
+<td>the genome is neutral, with no mutation, and <code><a href="reference/simulate_genotypes.html">simulate_genotypes()</a></code> paints alleles on unrelated root genomes with flat error and missingness rates. Recapitation with msprime (<code>recapitate()</code>) would give the founder genomes a shared coalescent history, and so background relatedness and linkage disequilibrium; neutral mutations overlaid on the genealogy (<code>sim_mutations()</code>) would give sequence data; and a genotyping model for real data, with read depth and sequencing error to make the VCFs realistic.</td>
 </tr><tr><td>Burden-scaled inoculum</td>
 <td>sporozoite inoculum tracks salivary-gland load (Kanatani et al. 2024); heavily-infected mosquitoes should seed proportionally more</td>
 </tr><tr><td>Per-oocyst productivity</td>

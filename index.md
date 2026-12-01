@@ -278,8 +278,10 @@ Please open an
 questions, and get in touch if you are interested in using the package,
 since it is under active development. Cite malariafwd with
 `citation("malariafwd")`; it also lists the papers for SLiM and tskit,
-which run the model and record its genealogy as tree sequences. An
-archived DOI will be added at the first tagged release.
+which run the model and record its genealogy as tree sequences. Every
+release is archived on Zenodo under
+[doi:10.5281/zenodo.24712057](https://doi.org/10.5281/zenodo.24712057),
+which resolves to the latest version.
 
 ## Development and AI use
 
