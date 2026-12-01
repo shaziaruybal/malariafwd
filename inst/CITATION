@@ -6,7 +6,8 @@ bibentry(
   author  = person("Shazia", "Ruybal-Pesántez", comment = c(ORCID = "0000-0002-0495-179X")),
   year    = "2026",
   note    = paste("R package version", meta$Version),
-  url     = "https://github.com/shaziaruybal/malariafwd"
+  url     = "https://github.com/shaziaruybal/malariafwd",
+  doi     = "10.5281/zenodo.24712057"
 )
 
 bibentry(

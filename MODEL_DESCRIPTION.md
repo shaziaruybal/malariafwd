@@ -553,7 +553,7 @@ code that reads tskit's segments directly must do the same, with `chrom_map()`.
   [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
 The recorded genealogy is a forest, i.e. each founder lineage and each import is an independent
-root, and about most pairs never coalesce. tskit's branch-mode `diversity()` and `divergence()`
+root, and most pairs never coalesce. tskit's branch-mode `diversity()` and `divergence()`
 are therefore not relatedness measures here; use `ibd_pairs()` or `arg_tmrca()`. Future work to integrate `msprime` `sim_mutations()` and `recapitate()`.
 
 If you read the tree sequence with tskit yourself, there are two considerations. Because `tskit` assumes diploid individuals, the tree sequence represents a diploid genome and

@@ -1,7 +1,7 @@
 # malariafwd 0.1.0
 
 The first release. malariafwd runs a forward, individual-based simulation of *Plasmodium vivax*
-transmission and genetics from R, and reads its recorded genealogy and and infection origins as ground truth: who infected
+transmission and genetics from R, and reads its recorded genealogy and infection origins as ground truth: who infected
 whom, whether each recurrence is a relapse, a reinfection or a recrudescence, and how related any
 two parasite genomes are. It is a pre-release: the interface and the model may change before
 1.0.0. It needs SLiM 5.2 or newer, and Python with tskit for the relatedness functions;
@@ -33,8 +33,8 @@ two parasite genomes are. It is a pre-release: the interface and the model may c
 
 ## Limitations
 
-* For several parameters you may need to run sensitivity sweeps and check calibration targets with existing literature. For instance, no empirical study has measured how many genotypes a natural bite delivers. At the defaults
-  (`LAMBDA_OOCYSTS` and `LAMBDA_SPOROZOITES` of 2) a bite can co-transmit several. See the [Choosing parameters](https://shaziaruybal.github.io/malariafwd/articles/parameters.html) for more details.
+* For several parameters you may need to run sensitivity sweeps and check calibration targets against the literature. For instance, no empirical study has measured how many genotypes a natural bite delivers. At the defaults
+  (`LAMBDA_OOCYSTS` and `LAMBDA_SPOROZOITES` of 2) a bite can co-transmit several. See [Choosing parameters](https://shaziaruybal.github.io/malariafwd/articles/parameters.html).
 * Imported parasites are unrelated to local ones, so an import-detection result is an upper bound.
 * Immunity is not modelled. There are no within-host densities, no post-treatment prophylaxis and no spatial structure or heterogeneity.
 
@@ -53,5 +53,9 @@ for each modelling choice.
 * **Post-treatment prophylaxis**: protection that wanes after each course.
 * **More extensive calibration of the treatment and recurrence machinery**, including a
   chloroquine-resistant setting, in which recrudescence is material rather than negligible.
+* **Realistic sequence data**: recapitation with msprime, so that the founder genomes share a
+  coalescent history, and neutral mutations overlaid on the genealogy, then a genotyping model for
+  real data, with read depth and sequencing error as in
+  [KR_simulator](https://mrc-ide.github.io/KR_simulator/), to write realistic VCFs.
 
 The [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html) lists every planned extension with its motivation and ongoing work.

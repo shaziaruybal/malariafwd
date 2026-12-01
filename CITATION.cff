@@ -13,9 +13,7 @@ date-released: "2026-12-01"
 license: MIT
 repository-code: "https://github.com/shaziaruybal/malariafwd"
 url: "https://shaziaruybal.github.io/malariafwd/"
-# TODO at release: uncomment with the Zenodo CONCEPT DOI (tracks the latest
-# version), not the per-version one. Minted when the release fires the webhook.
-# doi: "10.5281/zenodo.XXXXXXX"
+doi: "10.5281/zenodo.24712057"
 authors:
   - family-names: "Ruybal-Pesántez"
     given-names: "Shazia"

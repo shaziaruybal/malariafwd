@@ -7,6 +7,7 @@
 [![R-CMD-check](https://github.com/shaziaruybal/malariafwd/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/shaziaruybal/malariafwd/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://shaziaruybal.github.io/malariafwd/LICENSE.html)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24712057-blue.svg)](https://doi.org/10.5281/zenodo.24712057)
 <!-- badges: end -->
 
 > **Pre-release (0.1.0).** The package is under active development and both the interface and
@@ -179,7 +180,8 @@ Worth knowing before drawing a conclusion from a run. Many of these features are
 Please open an [issue](https://github.com/shaziaruybal/malariafwd/issues) for bugs and questions,
 and get in touch if you are interested in using the package, since it is under active development. Cite malariafwd
 with `citation("malariafwd")`; it also lists the papers for SLiM and tskit, which run the model and
-record its genealogy as tree sequences. An archived DOI will be added at the first tagged release.
+record its genealogy as tree sequences. Every release is archived on Zenodo under
+[doi:10.5281/zenodo.24712057](https://doi.org/10.5281/zenodo.24712057), which resolves to the latest version.
 
 ## Development and AI use
 
