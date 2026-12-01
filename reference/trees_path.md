@@ -76,7 +76,7 @@ keeps the temporary population the genome was created in.
 
 ``` r
 trees_path(example_run())
-#> [1] "/tmp/RtmpQrxU2n/malariafwd-example-run-60b2e786/plasmo.trees"
+#> [1] "/tmp/RtmpKTwACA/malariafwd-example-run-60b2e786/plasmo.trees"
 file.exists(trees_path(example_run()))
 #> [1] TRUE
 ```
