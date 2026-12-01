@@ -363,7 +363,7 @@ at each of the 13 chromosome junctions:  r = 0.5   (independent assortment)</cod
 <strong>PvP01 reference</strong> (Auburn et al. 2016; GCA_900093555), 14 nuclear chromosomes.</li>
 <li>Implemented as one linkage group, with a crossover rate of 7.4 × 10⁻⁷ per bp within chromosomes (13.5 kb/cM, the euchromatic core rate of Jiang et al. 2011) and independent assortment between them (<a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_63-recombination">section 6.3</a>).</li>
 <li>
-<code>GENOME_MODE</code> changes only the coordinates: <code>"full"</code> (24.2 Mb, the default) or <code>"core"</code> (subtelomeres masked, about 21.8 Mb). Both use the same recombination rate. Future work will include exact coordinates for the ‘core’ genome, for now this is simplified as a smaller subset than the full genome.</li>
+<code>GENOME_MODE</code> changes only the coordinates: <code>"full"</code> (24.2 Mb, the default) or <code>"core"</code> (about 21.8 Mb). Both use the same recombination rate. Future work will include exact coordinates for the ‘core’ genome, for now this is simplified as a smaller subset than the full genome.</li>
 <li>
 <strong>No mutation.</strong> The genome is a neutral scaffold, and all genetics come from the recorded genealogy. At every position each genome descends from exactly one root genome, a founder template or an import, and <code><a href="reference/simulate_genotypes.html">simulate_genotypes()</a></code> paints alleles on the root genomes from a panel’s population-level allele frequencies (PLAF), so each genome carries its root genome’s allele (<a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_144-genotype-data">section 14.4</a>). This makes IBD exact, with no ascertainment, but rules out anything that needs sequence divergence or selection. Overlaying mutations with msprime, to generate realistic sequence data, is planned (see the <a href="https://shaziaruybal.github.io/malariafwd/ROADMAP.html">roadmap</a>).</li>
 </ul><p>The recorded genealogy is a forest, i.e. each founder lineage and each import is an independent root, and about most pairs never coalesce. tskit’s branch-mode <code>diversity()</code> and <code>divergence()</code> are therefore not relatedness measures here; use <code><a href="reference/ibd_pairs.html">ibd_pairs()</a></code> or <code><a href="reference/arg_tmrca.html">arg_tmrca()</a></code>. Future work to integrate <code>msprime</code> <code>sim_mutations()</code> and <code>recapitate()</code>.</p>
@@ -1435,7 +1435,7 @@ at each of the 13 chromosome junctions:  r = 0.5   (independent assortment)</cod
 <td>Cost-effectiveness of interventions</td>
 </tr><tr><td>How do reservoir diversity and relatedness behave under decline and resurgence?</td>
 <td>Age-prevalence patterns (no immunity, no age structure)</td>
-</tr><tr><td>What do within-host relatedness metrics (iIBD, COI, %unique) actually measure in vivax?</td>
+</tr><tr><td>What do within-host relatedness metrics (iIBD, COI, proportion unique lineages) actually measure in vivax?</td>
 <td>Drug-resistance evolution (neutral genome, no selection)</td>
 </tr><tr><td>How do survey design and ascertainment distort genetic inference?</td>
 <td>Spatial targeting (homogeneous mixing)</td>

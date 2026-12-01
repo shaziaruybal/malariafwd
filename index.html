@@ -83,7 +83,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header">
-<img src="logo.png" class="logo" alt=""><h1 id="malariafwd-">malariafwd <a class="anchor" aria-label="anchor" href="#malariafwd-"></a>
+<img src="logo.png" class="logo" alt=""><h1 id="malariafwd-">malariafwd <picture><source media="(prefers-color-scheme: dark)" srcset="reference/figures/logo-filled.png"><img src="reference/figures/logo.png" align="right" height="139" alt="malariafwd hex logo: a mosquito and a human either side of a fast-forward symbol, over a lineage tree"></picture><a class="anchor" aria-label="anchor" href="#malariafwd-"></a>
 </h1>
 </div>
 <!-- badges: start -->
@@ -95,16 +95,79 @@
 <p><em>malariafwd</em> is an individual-based forward simulator of <em>Plasmodium vivax</em> transmission and genetics that leverages the <a href="https://messerlab.org/slim/" class="external-link">SLiM</a> and <a href="https://tskit.dev/" class="external-link"><em>tskit</em></a> ecosystem. The model couples host and vector dynamics, co-transmission, meiotic recombination in the mosquito, and a hypnozoite reservoir, with whole-genome simulation, so every parasite genome, including latent hypnozoites, has a known origin and genealogy. Full parasite genealogies across the 14 chromosomes of the PvP01 reference genome are recorded as tree sequences for efficient storage. This also enables access to ancestral recombination graphs (ARG) and provides ground-truth identity-by-descent (IBD).</p>
 <p><em>malariafwd</em> is built for questions whose answers are normally unobservable: for instance, is a recurrence a relapse, a reinfection or a recrudescence? How much of a case load comes from the hypnozoite reservoir? How robustly does an IBD or COI estimator recover the ground truth? How identifiable are IBD and other genetic metrics under given transmission and parasite diversity conditions?</p>
 <p>Further details on the model can be found in the <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model documentation</a> and the package <a href="https://shaziaruybal.github.io/malariafwd/">website</a>.</p>
+<p><picture><source srcset="reference/figures/workflow.svg" type="image/svg+xml"><img src="reference/figures/workflow.png" width="100%" alt="How malariafwd is used. The P. vivax forward genetic simulator (transmission and hypnozoite dynamics, meiotic recombination in the mosquito, whole-genome simulation as tree sequences) runs simulation scenarios across epidemiological and genetic features, in which identifiability may vary. They give truth-labelled data: the true origin of every infection, the full parasite genealogy, the true relatedness between infections and the known transmission network. The data serve four applications: benchmarking and inference performance, population genetics and ARGs, simulation-based inference and deep learning, and study design."></picture></p>
+<!-- The website's "Key features" cards, which dev/update-site-home.R puts into the home page
+     (pkgdown/index.md) at the marker in README.md. They are on the website only: GitHub strips
+     their styling. The images are in man/figures/cards; the styles in pkgdown/extra.css. -->
+<div class="section level2">
+<h2 id="key-features">Key features<a class="anchor" aria-label="anchor" href="#key-features"></a>
+</h2>
+<div class="mfwd-cards">
+<a class="mfwd-card" href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_5-the-hypnozoite-reservoir">
+<div class="mfwd-card-thumb">
+<img src="reference/figures/cards/reservoir.svg" alt="A schematic of one host, a liver lane above a blood lane: two mosquito bites each bring a new lineage into the blood and leave a batch of hypnozoites in the liver; later, with no bite, relapses bring the same lineages back.">
+</div>
+<div class="mfwd-card-body">
+<h3>
+A hypnozoite reservoir
+</h3>
+<p>
+Bites leave batches of dormant hypnozoites. Relapses bring back lineages the host has carried before; new bites bring new ones.
+</p>
+<span class="mfwd-card-link">The hypnozoite reservoir →</span>
+</div>
+</a> <a class="mfwd-card" href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_62-tetrad-genetics-and-the-expected-ibd-ladder">
+<div class="mfwd-card-thumb">
+<img src="reference/figures/cards/meiosis.svg" alt="A schematic: each parent a pair of sister chromatids; two crossovers between non-sister chromatids give four products, two parental and two mosaic, in two sister pairs.">
+</div>
+<div class="mfwd-card-body">
+<h3>
+Meiosis in the mosquito
+</h3>
+<p>
+Every oocyst is a full four-strand meiosis, so siblings share realistic, correlated stretches of genome.
+</p>
+<span class="mfwd-card-link">Tetrad genetics →</span>
+</div>
+</a> <a class="mfwd-card" href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_9a-recurrence-and-persistence-relapse-reinfection-recrudescence">
+<div class="mfwd-card-thumb">
+<img src="reference/figures/cards/origins.svg" alt="Cases over the second half of the demo run, in 20-day bins, stacked by true origin; the key pairs each colour with an icon: a liver (in its brown) for a relapse, a mosquito for a local bite, a plane for an import and a pill for a recrudescence.">
+</div>
+<div class="mfwd-card-body">
+<h3>
+The true origin of every case
+</h3>
+<p>
+Each case is labelled with how it began (a bite, an import, a relapse or a recrudescence): the answer genetic methods try to recover.
+</p>
+<span class="mfwd-card-link">Relapse, reinfection, recrudescence →</span>
+</div>
+</a> <a class="mfwd-card" href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_144-genotype-data">
+<div class="mfwd-card-thumb">
+<img src="reference/figures/cards/genealogy.svg" alt="A schematic genealogy: two root genomes, a recombinant that takes a stretch from each, and two clones of it.">
+</div>
+<div class="mfwd-card-body">
+<h3>
+Full genealogies
+</h3>
+<p>
+Every genome’s ancestry is recorded as a tree sequence, so IBD is exact and simulated genotypes come with the truth behind every call.
+</p>
+<span class="mfwd-card-link">Tree sequences and genotype data →</span>
+</div>
+<p></p></a>
+</div>
+</div>
 <div class="section level2">
 <h2 id="requirements">Requirements<a class="anchor" aria-label="anchor" href="#requirements"></a>
 </h2>
-<ul>
+<details><summary><b>SLiM ≥ 5.2</b>, and <b>Python with tskit</b> for the IBD and ARG functions
+</summary><ul>
 <li>
 <strong>SLiM ≥ 5.2.</strong> On any system, <code>conda install -c conda-forge slim</code> (builds for Linux, macOS on Intel or Apple silicon, and Windows). On macOS the installer from the <a href="https://messerlab.org/slim/" class="external-link">SLiM page</a> works too; on Linux, conda or a build from source (the SLiM manual, chapter 2). On Debian and Ubuntu, <code>apt install slim</code> installs an unrelated login manager, not this SLiM. Windows is untested. If R cannot find SLiM (RStudio on macOS does not see the shell’s <code>PATH</code>), add <code>MALARIAFWD_SLIM=/full/path/to/slim</code> to <code>~/.Renviron</code> and restart R.</li>
 <li>For the IBD and ARG functions and <code><a href="reference/simulate_genotypes.html">simulate_genotypes()</a></code>: <strong>Python with <code>tskit</code> (≥ 1.0) and <code>numpy</code></strong>, through the <code>reticulate</code> package. Either route works. <em>Automatic</em>: with no Python chosen, reticulate sets up its own environment with these modules the first time an IBD function runs; this needs internet once and a few hundred MB in the user cache. <em>Your own Python</em>: set <code>RETICULATE_PYTHON=/path/to/python</code> (in <code>~/.Renviron</code> to keep it) before the first IBD call of a session.</li>
 <li>On a cluster whose compute nodes have no internet, run <code><a href="reference/check_setup.html">check_setup()</a></code> once on a node that has it; later sessions that share the same user cache may then reuse the environment. If that does not work, use your own Python.</li>
-</ul>
-<p><code><a href="reference/check_setup.html">check_setup()</a></code> reports what is found.</p>
+</ul></details><p>Use <code><a href="reference/check_setup.html">check_setup()</a></code> to check your setup.</p>
 </div>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
@@ -128,6 +191,8 @@
 <span><span class="va">p</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/vivax_params.html">vivax_params</a></span><span class="op">(</span>N_HOSTS <span class="op">=</span> <span class="fl">100</span>, N_MOSQ <span class="op">=</span> <span class="fl">250</span>, BITING_RATE <span class="op">=</span> <span class="fl">0.1</span>, SIM_DAYS <span class="op">=</span> <span class="fl">548</span><span class="op">)</span></span>
 <span><span class="va">run</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/run_sim.html">run_sim</a></span><span class="op">(</span><span class="va">p</span>, seed <span class="op">=</span> <span class="fl">1</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"demo"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># every parameter, its unit and the values it may take: ?vivax_params or param_info()</span></span>
+<span></span>
+<span></span>
 <span><span class="co"># no SLiM yet? every call below also takes the run that ships with the package:</span></span>
 <span><span class="co"># run &lt;- example_run()</span></span>
 <span></span>
@@ -185,7 +250,7 @@
 <div class="section level2">
 <h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
 </h2>
-<p>Worth knowing before drawing a conclusion from a run. The full list, with the reasoning behind each, is in the <a href="https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html">model description</a>. Many of these features are part of ongoing or planned future work.</p>
+<p>Worth knowing before drawing a conclusion from a run. Many of these features are part of ongoing or planned future work (see <a href="https://shaziaruybal.github.io/malariafwd/ROADMAP.html">roadmap</a>).</p>
 <ul>
 <li>
 <strong>No immunity.</strong> No age-prevalence gradient, no decline in density or detectability with exposure, no transmission-blocking immunity. This is a large simplifying assumption but deliberate because immunity would confound the genetic signal. Clones also do not compete, and detectability does not depend on parasitaemia. This is a key priority item being worked on actively.</li>

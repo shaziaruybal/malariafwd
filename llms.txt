@@ -1,4 +1,4 @@
-# malariafwd
+# malariafwd ![malariafwd hex logo: a mosquito and a human either side of a fast-forward symbol, over a lineage tree](reference/figures/logo.png)
 
 > **Pre-release (0.1.0).** The package is under active development and
 > both the interface and the model may change before 1.0.0.
@@ -31,7 +31,76 @@ Further details on the model can be found in the [model
 documentation](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html)
 and the package [website](https://shaziaruybal.github.io/malariafwd/).
 
+![How malariafwd is used. The P. vivax forward genetic simulator
+(transmission and hypnozoite dynamics, meiotic recombination in the
+mosquito, whole-genome simulation as tree sequences) runs simulation
+scenarios across epidemiological and genetic features, in which
+identifiability may vary. They give truth-labelled data: the true origin
+of every infection, the full parasite genealogy, the true relatedness
+between infections and the known transmission network. The data serve
+four applications: benchmarking and inference performance, population
+genetics and ARGs, simulation-based inference and deep learning, and
+study design.](reference/figures/workflow.png)
+
+## Key features
+
+[](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_5-the-hypnozoite-reservoir)
+
+![A schematic of one host, a liver lane above a blood lane: two mosquito
+bites each bring a new lineage into the blood and leave a batch of
+hypnozoites in the liver; later, with no bite, relapses bring the same
+lineages back.](reference/figures/cards/reservoir.svg)
+
+### A hypnozoite reservoir
+
+Bites leave batches of dormant hypnozoites. Relapses bring back lineages
+the host has carried before; new bites bring new ones.
+
+The hypnozoite reservoir →
+
+[](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_62-tetrad-genetics-and-the-expected-ibd-ladder)
+
+![A schematic: each parent a pair of sister chromatids; two crossovers
+between non-sister chromatids give four products, two parental and two
+mosaic, in two sister pairs.](reference/figures/cards/meiosis.svg)
+
+### Meiosis in the mosquito
+
+Every oocyst is a full four-strand meiosis, so siblings share realistic,
+correlated stretches of genome.
+
+Tetrad genetics →
+
+[](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_9a-recurrence-and-persistence-relapse-reinfection-recrudescence)
+
+![Cases over the second half of the demo run, in 20-day bins, stacked by
+true origin; the key pairs each colour with an icon: a liver (in its
+brown) for a relapse, a mosquito for a local bite, a plane for an import
+and a pill for a recrudescence.](reference/figures/cards/origins.svg)
+
+### The true origin of every case
+
+Each case is labelled with how it began (a bite, an import, a relapse or
+a recrudescence): the answer genetic methods try to recover.
+
+Relapse, reinfection, recrudescence →
+
+[](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_144-genotype-data)
+
+![A schematic genealogy: two root genomes, a recombinant that takes a
+stretch from each, and two clones of
+it.](reference/figures/cards/genealogy.svg)
+
+### Full genealogies
+
+Every genome’s ancestry is recorded as a tree sequence, so IBD is exact
+and simulated genotypes come with the truth behind every call.
+
+Tree sequences and genotype data →
+
 ## Requirements
+
+**SLiM ≥ 5.2**, and **Python with tskit** for the IBD and ARG functions
 
 - **SLiM ≥ 5.2.** On any system, `conda install -c conda-forge slim`
   (builds for Linux, macOS on Intel or Apple silicon, and Windows). On
@@ -57,8 +126,9 @@ and the package [website](https://shaziaruybal.github.io/malariafwd/).
   cache may then reuse the environment. If that does not work, use your
   own Python.
 
+Use
 [`check_setup()`](https://shaziaruybal.github.io/malariafwd/reference/check_setup.md)
-reports what is found.
+to check your setup.
 
 ## Install
 
@@ -94,6 +164,8 @@ check_setup()   # SLiM, the model, and Python with tskit
 p   <- vivax_params(N_HOSTS = 100, N_MOSQ = 250, BITING_RATE = 0.1, SIM_DAYS = 548)
 run <- run_sim(p, seed = 1, outdir = file.path(tempdir(), "demo"))
 # every parameter, its unit and the values it may take: ?vivax_params or param_info()
+
+
 # no SLiM yet? every call below also takes the run that ships with the package:
 # run <- example_run()
 
@@ -165,10 +237,9 @@ roadmap are in the website’s menus.
 
 ## Limitations
 
-Worth knowing before drawing a conclusion from a run. The full list,
-with the reasoning behind each, is in the [model
-description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html).
-Many of these features are part of ongoing or planned future work.
+Worth knowing before drawing a conclusion from a run. Many of these
+features are part of ongoing or planned future work (see
+[roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)).
 
 - **No immunity.** No age-prevalence gradient, no decline in density or
   detectability with exposure, no transmission-blocking immunity. This

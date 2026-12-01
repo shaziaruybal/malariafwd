@@ -674,10 +674,10 @@ the same, with
   Jiang et al. 2011) and independent assortment between them ([section
   6.3](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html#id_63-recombination)).
 - `GENOME_MODE` changes only the coordinates: `"full"` (24.2 Mb, the
-  default) or `"core"` (subtelomeres masked, about 21.8 Mb). Both use
-  the same recombination rate. Future work will include exact
-  coordinates for the ‘core’ genome, for now this is simplified as a
-  smaller subset than the full genome.
+  default) or `"core"` (about 21.8 Mb). Both use the same recombination
+  rate. Future work will include exact coordinates for the ‘core’
+  genome, for now this is simplified as a smaller subset than the full
+  genome.
 - **No mutation.** The genome is a neutral scaffold, and all genetics
   come from the recorded genealogy. At every position each genome
   descends from exactly one root genome, a founder template or an
@@ -1639,7 +1639,7 @@ answer.
 | Can genetic data distinguish relapse from reinfection, and where does that fail? | Forecast case counts or fit an incidence time series |
 | How much sequencing effort buys how much classification accuracy? | Cost-effectiveness of interventions |
 | How do reservoir diversity and relatedness behave under decline and resurgence? | Age-prevalence patterns (no immunity, no age structure) |
-| What do within-host relatedness metrics (iIBD, COI, %unique) actually measure in vivax? | Drug-resistance evolution (neutral genome, no selection) |
+| What do within-host relatedness metrics (iIBD, COI, proportion unique lineages) actually measure in vivax? | Drug-resistance evolution (neutral genome, no selection) |
 | How do survey design and ascertainment distort genetic inference? | Spatial targeting (homogeneous mixing) |
 | What is the ground-truth IBD architecture behind an observed recurrence? | Anything requiring within-host parasite densities |
 
