@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/shaziaruybal/malariafwd/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/shaziaruybal/malariafwd/blob/v0.1.0/inst/CITATION)
 
 Ruybal-Pesántez S (2026). *malariafwd: Forward Simulation of Plasmodium
 vivax Transmission and Genetics*. R package version 0.1.0,
