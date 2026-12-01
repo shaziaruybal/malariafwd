@@ -30,6 +30,23 @@ test_that("the author's name, ORCID and roles agree across the metadata files", 
     expect_match(read(f), "LCF/BQ/PI25/12100035", fixed = TRUE, label = f)
 })
 
+test_that("the website's home page is the README with the key-features cards", {
+  root <- test_path("..", "..")
+  f <- file.path(root, "pkgdown", "index.md")
+  skip_if_not(file.exists(f), "the website's sources are in the source tree only")
+  read <- function(p) readLines(file.path(root, p), encoding = "UTF-8", warn = FALSE)
+  readme <- read("README.md")
+  at <- grep("^<!-- key features: ", readme)
+  expect_length(at, 1L)
+  ## as dev/update-site-home.R writes it: run that after editing README.md or pkgdown/key-features.md
+  want <- c(readme[seq_len(at - 1L)], read(file.path("pkgdown", "key-features.md")), readme[-seq_len(at)])
+  have <- read(file.path("pkgdown", "index.md"))
+  expect_identical(have[-(1:3)], want, label = "pkgdown/index.md (run dev/update-site-home.R)")
+  ## every card image the page uses is in the repository
+  imgs <- regmatches(want, regexpr('man/figures/cards/[a-z]+\\.svg', want))
+  expect_true(all(file.exists(file.path(root, imgs))), label = "the card images")
+})
+
 ## the numbers of the design decisions' entries, in file order
 decision_numbers <- function() {
   f <- test_path("..", "..", "DECISIONS.md")

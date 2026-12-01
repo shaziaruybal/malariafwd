@@ -16,7 +16,8 @@ template:
     link-color-dark: "#FD838D"
     headings-color-dark: "#89CDAA"
     code-color-dark: "#E6EEEA"
-    base_font: {google: "Atkinson Hyperlegible"}
+    # the bold and italic faces too: without them bold text is only thickened by the browser
+    base_font: {google: {family: "Atkinson Hyperlegible", wght: [400, 700], ital: [0, 1]}}
     heading_font: {google: "Lexend"}
     code_font: {google: "JetBrains Mono"}
 

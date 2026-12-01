@@ -1,4 +1,4 @@
-# malariafwd <img src="man/figures/logo.png" align="right" height="139" alt="malariafwd hex logo: a mosquito and a human either side of a fast-forward symbol, over a lineage tree" />
+# malariafwd <picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/logo-filled.png"><img src="man/figures/logo.png" align="right" height="139" alt="malariafwd hex logo: a mosquito and a human either side of a fast-forward symbol, over a lineage tree" /></picture>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/shaziaruybal/malariafwd/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/shaziaruybal/malariafwd/actions/workflows/R-CMD-check.yaml)
@@ -20,7 +20,17 @@
 
 Further details on the model can be found in the [model documentation](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html) and the package [website](https://shaziaruybal.github.io/malariafwd/).
 
+<picture>
+  <source srcset="man/figures/workflow.svg" type="image/svg+xml">
+  <img src="man/figures/workflow.png" width="100%" alt="How malariafwd is used. The P. vivax forward genetic simulator (transmission and hypnozoite dynamics, meiotic recombination in the mosquito, whole-genome simulation as tree sequences) runs simulation scenarios across epidemiological and genetic features, in which identifiability may vary. They give truth-labelled data: the true origin of every infection, the full parasite genealogy, the true relatedness between infections and the known transmission network. The data serve four applications: benchmarking and inference performance, population genetics and ARGs, simulation-based inference and deep learning, and study design.">
+</picture>
+
+<!-- key features: the website's home page puts its feature cards here (dev/update-site-home.R) -->
+
 ## Requirements
+
+<details>
+<summary><b>SLiM ≥ 5.2</b>, and <b>Python with tskit</b> for the IBD and ARG functions</summary>
 
 - **SLiM ≥ 5.2.** On any system, `conda install -c conda-forge slim` (builds for Linux, macOS on
   Intel or Apple silicon, and Windows). On macOS the installer from the
@@ -38,7 +48,9 @@ Further details on the model can be found in the [model documentation](https://s
   it; later sessions that share the same user cache may then reuse the environment. If that does
   not work, use your own Python.
 
-`check_setup()` reports what is found.
+</details>
+
+Use `check_setup()` to check your setup.
 
 ## Install
 
@@ -69,6 +81,8 @@ check_setup()   # SLiM, the model, and Python with tskit
 p   <- vivax_params(N_HOSTS = 100, N_MOSQ = 250, BITING_RATE = 0.1, SIM_DAYS = 548)
 run <- run_sim(p, seed = 1, outdir = file.path(tempdir(), "demo"))
 # every parameter, its unit and the values it may take: ?vivax_params or param_info()
+
+
 # no SLiM yet? every call below also takes the run that ships with the package:
 # run <- example_run()
 
@@ -130,8 +144,7 @@ menus.
 
 ## Limitations
 
-Worth knowing before drawing a conclusion from a run. The full list, with the reasoning behind each,
-is in the [model description](https://shaziaruybal.github.io/malariafwd/MODEL_DESCRIPTION.html). Many of these features are part of ongoing or planned future work. 
+Worth knowing before drawing a conclusion from a run. Many of these features are part of ongoing or planned future work (see [roadmap](https://shaziaruybal.github.io/malariafwd/ROADMAP.html)). 
 
 * **No immunity.** No age-prevalence gradient, no decline in density or detectability with exposure, no transmission-blocking immunity. This is a large simplifying assumption but deliberate because immunity would confound the genetic signal. Clones also do not compete, and detectability does not depend on parasitaemia. This is a key priority item being worked on actively.
 * **No liver-stage delay.** A blood-stage infection begins the day it is inoculated, so
