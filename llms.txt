@@ -107,10 +107,10 @@ Tree sequences and genotype data →
   macOS the installer from the [SLiM page](https://messerlab.org/slim/)
   works too; on Linux, conda or a build from source (the SLiM manual,
   chapter 2). On Debian and Ubuntu, `apt install slim` installs an
-  unrelated login manager, not this SLiM. Windows is untested. If R
-  cannot find SLiM (RStudio on macOS does not see the shell’s `PATH`),
-  add `MALARIAFWD_SLIM=/full/path/to/slim` to `~/.Renviron` and restart
-  R.
+  unrelated login manager, not this SLiM. Windows is tested with
+  conda-forge’s SLiM; keep `SIM_ID` to plain ASCII there. If R cannot
+  find SLiM (RStudio on macOS does not see the shell’s `PATH`), add
+  `MALARIAFWD_SLIM=/full/path/to/slim` to `~/.Renviron` and restart R.
 - For the IBD and ARG functions and
   [`simulate_genotypes()`](https://shaziaruybal.github.io/malariafwd/reference/simulate_genotypes.md):
   **Python with `tskit` (≥ 1.0) and `numpy`**, through the `reticulate`
