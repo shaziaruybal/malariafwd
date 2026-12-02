@@ -51,8 +51,9 @@ Further details on the model can be found in the [model documentation](https://s
   Intel or Apple silicon, and Windows). On macOS the installer from the
   [SLiM page](https://messerlab.org/slim/) works too; on Linux, conda or a build from source (the
   SLiM manual, chapter 2). On Debian and Ubuntu, `apt install slim` installs an unrelated login
-  manager, not this SLiM. Windows is untested. If R cannot find SLiM (RStudio on macOS does not
-  see the shell's `PATH`), add `MALARIAFWD_SLIM=/full/path/to/slim` to `~/.Renviron` and restart R.
+  manager, not this SLiM. Windows is tested with conda-forge's SLiM; keep `SIM_ID` to plain ASCII
+  there. If R cannot find SLiM (RStudio on macOS does not see the shell's `PATH`), add
+  `MALARIAFWD_SLIM=/full/path/to/slim` to `~/.Renviron` and restart R.
 - For the IBD and ARG functions and `simulate_genotypes()`: **Python
   with `tskit` (≥ 1.0) and `numpy`**, through the `reticulate` package. Either route works.
   *Automatic*: with no Python chosen, reticulate sets up its own environment with these modules the
